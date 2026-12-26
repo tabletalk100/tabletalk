@@ -1093,3 +1093,7 @@ body.has-dock .menubtn-wrap { bottom: calc(var(--cartbar-h) + 26px + var(--safe-
 .home .powered { overflow: hidden; }
 .home .powered img { aspect-ratio: 900 / 350; object-position: 50% 45%; }
 .home .powered::before { content: ""; position: absolute; z-index: 1; top: 0; left: -20%; width: 140%; aspect-ratio: 140 / 16.7; margin-top: -11.7%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: var(--paper); }
+/* Feedback note a little smaller again: 30px to 27px; the tap area stays 36px (26 Dec 2026) */
+.hero__fb img { width: 27px; height: 27px; }
+/* Three-dot button a little smaller: 36px to 32px (26 Dec 2026) */
+.hero__more { width: 32px; height: 32px; }

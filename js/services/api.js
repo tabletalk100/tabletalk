@@ -35,6 +35,11 @@ export const menuApi = {
   getItems: (rid) => request(`/restaurants/${encodeURIComponent(rid)}/items`),
 };
 
+/** Guest feedback from the Feedback screen. Endpoint proposed, not yet confirmed with the backend. */
+export const feedbackApi = {
+  submit: (payload) => request("/feedback", { method: "POST", body: payload }), // { restaurantId, table, mood: bad|okay|good|great, reasons: [food|beverage|ambience|service], comment }
+};
+
 export const orderApi = {
   quote: (rid, lines) => request(`/restaurants/${encodeURIComponent(rid)}/quote`, { method: "POST", body: { lines } }), // -> { subtotal, taxes:[{label,amount}], total }
   placeOrder: (payload) => request("/orders", { method: "POST", body: payload }), // -> order

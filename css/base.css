@@ -54,10 +54,15 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 img { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
-/* Home: the strip behind the iPhone status bar takes the banner's top maroon (class set by
-   home.js). Only the status-bar area is maroon; the rest of the page background stays beige. */
+/* iPhone Safari paints its top and bottom strips with the page background, or from a fixed element at the edge.
+   White on every screen (26 Dec 2026; before: beige #efe9e4, with a maroon #841929 top strip on Home).
+   .top-tint (in index.html) covers the clock area when the page runs underneath it.
+   Tablets and desktop keep the beige around the menu. */
+.top-tint { display: none; }
 @media (max-width: 500px) {
-  html.top-home, html.top-home body {
-    background: linear-gradient(#efe9e4, #efe9e4) 0 env(safe-area-inset-top, 0px) / 100% 100% no-repeat, #841929;
+  body { background: #fff; }
+  .top-tint {
+    display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 60; pointer-events: none;
+    height: env(safe-area-inset-top, 0px); background: #fff;
   }
 }

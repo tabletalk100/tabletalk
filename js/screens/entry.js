@@ -23,6 +23,7 @@ export async function render({ params }) {
       setState({ restaurantId: params.rid, table, ...(moved ? { cart: {}, note: "" } : {}) });
       navigate(getState().session || !config.loginRequired ? "/" : "/login", { replace: true });
     } catch (err) {
+      window.TableTalkSplash?.ready(); // show the message instead of holding the opening animation
       node.innerHTML = String(errorState(err.message || "This QR code isn't working.", "go"));
       node.querySelector("[data-action=go]").dataset.to = `/r/${params.rid}/t/${table}`;
     }

@@ -322,3 +322,49 @@ body.has-dock .app { padding-bottom: calc(var(--cartbar-h) + 24px + var(--safe-b
   width: 60%; height: 54%; border: 0; border-radius: 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11'%3E%3Cpath d='M6 1.2 11 10H1z' fill='%23e8291a' stroke='%23e8291a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
+
+/* "Serves" chip with a person icon (one person for Serves 1, two for more), per the cafe's design. */
+.pcard__chips .chip--serves { gap: 3px; height: 20px; padding: 0 8px 0 6px; border-radius: var(--r-pill); background: #edece8; color: #43403b; font-weight: 500; }
+.chip--serves .ic { flex: none; color: #8f8c87; }
+/* Customisation chip: small down arrow after the label (opens the options sheet). */
+.pcard__chips .chip--custom { gap: 3px; }
+.chip--custom .ic { flex: none; }
+/* Keep "Serves" + "Customisation" inside the card with room to spare (iPhone fonts render wider),
+   and wrap to a second line on very narrow phones rather than cutting the chip off. */
+.pcard__chips { gap: 4px; flex-wrap: wrap; row-gap: 4px; overflow: visible; }
+.pcard__chips .chip--serves { gap: 2px; padding: 0 6px 0 5px; font-size: 10.5px; }
+.pcard__chips .chip--custom { gap: 2px; padding: 0 5px 0 6px; }
+/* Person icon beside "Serves" in the 3-up time-slot rails, like the Serves chip (21 Dec 2026) */
+.pcard--compact .pcard__serves { display: flex; align-items: center; gap: 3px; }
+.pcard--compact .pcard__serves .ic { flex: none; color: #8f8c87; }
+/* Rail cards: down-arrow button beside "Serves" for dishes with options, styled like the Customisation chip */
+.pcard--compact .pcard__name { display: block; color: inherit; text-decoration: none; }
+.pcard__servesrow { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.pcard__servesrow .pcard__serves { margin-top: 0; }
+.pcard__custom { display: grid; place-items: center; flex: none; width: 20px; height: 18px; padding: 0; border: .35px solid #ddc57f; border-radius: 4.5px; background: #fcf2cf; color: #896300; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pcard__custom .ic { flex: none; }
+.pcard__custom::before { content: ""; position: absolute; inset: -12px -8px; } /* bigger tap area */
+.pcard__custom { position: relative; }
+/* Caption under a flourish title, e.g. Best Sellers (21 Dec 2026) */
+.shead--flourish .shead__s { margin-top: 3px; font-family: var(--font-product); font-weight: 500; font-size: 14px; line-height: 1.25; color: #5a4636; letter-spacing: 0; }
+/* Best Sellers / Chef's Special use the Filling Meals colours: near-black title, warm orange caption */
+.shead--flourish .shead__t { color: #1c1c1c; }
+.shead--flourish .shead__s { color: #c47e41; font-weight: 400; }
+/* Stronger twinkle (21 Dec 2026): bigger, deeper gold so it reads on the cream background, and visible for longer */
+.twinkle { width: 11px; height: 11px; background: #f2a900; animation: twinkle-strong 2.2s ease-in-out infinite; }
+.twinkle--1 { left: 0; top: -9px; }
+.twinkle--2 { left: 14px; top: -12px; width: 8px; height: 8px; animation-delay: .55s; }
+.twinkle--3 { left: 27px; top: -2px; width: 9px; height: 9px; animation-delay: 1.1s; }
+@keyframes twinkle-strong {
+  0%, 70%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  15%, 35% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+  50% { opacity: .5; transform: scale(.7) rotate(90deg); }
+}
+[aria-labelledby="sec-bestsellers"] .twinkle--1 { top: -12px; left: -2px; } /* Best Sellers hand: first star sits clear of the fingertip */
+.shead--flourish .shead__s { margin-top: -1px; } /* caption a little closer to its title */
+/* "Serves" chip on the big menu cards matches the dish page: square corners, grey with a thin border (21 Dec 2026) */
+.pcard__chips .chip--serves { border: 1px solid #e2e2e4; border-radius: 4px; background: #f4f4f5; color: #5f5f64; font-family: var(--font-product); font-weight: 700; }
+/* "Top picks for you" sits a touch closer to its title; the title and icon stay put (22 Dec 2026) */
+.shead--icon .shead__s { position: relative; top: -2px; }
+/* "Comfort Breakfast" title a touch higher too; the icon and caption stay put (22 Dec 2026) */
+.shead--icon .shead__t { position: relative; top: -2px; }

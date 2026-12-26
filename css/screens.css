@@ -151,7 +151,7 @@
 .hero__slides, .hero__img { position: absolute; inset: 0; }
 .hero__img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; opacity: 0; transition: opacity 1s ease; }
 .hero__img.is-on { opacity: 1; }
-.hero__vid { object-position: center; background: #12304f; pointer-events: none; }
+.hero__vid { object-position: center; background: #2a2d37; pointer-events: none; }
 /* While the video slide shows, a soft shade at the top keeps the white greeting readable over bright frames. */
 .hero__slides::after { content: ""; position: absolute; inset: 0 0 auto; height: 48%; pointer-events: none; opacity: 0; transition: opacity 1s ease;
   background: linear-gradient(180deg, rgba(8,14,30,.42) 0%, rgba(8,14,30,.18) 55%, rgba(8,14,30,0) 100%); }
@@ -538,7 +538,7 @@ body.has-dock .menubtn-wrap { bottom: calc(var(--cartbar-h) + 26px + var(--safe-
 .pd--food .pd__row dd { color: #7d7d82; font-weight: 400; }
 
 /* ================= Search ================= */
-.search__bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; padding: calc(var(--safe-t) + 14px) var(--gutter) 14px; background: linear-gradient(180deg, #f6ccd1 0%, #f9dcdf 35%, #fcecee 70%, #fff 100%); }
+.search__bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; padding: calc(var(--safe-t) + 14px) var(--gutter) 14px; background: linear-gradient(180deg, #efa9b2 0%, #f4c3c9 35%, #fae0e3 70%, #fff 100%); }
 .search__bar .sbar { flex: 1 1 0; min-width: 0; height: 47px; padding: 0 5px 0 4px; gap: 2px; border-color: transparent; box-shadow: none; }
 .search__bar .sbar:focus-within { border-color: transparent; box-shadow: none; }
 .search__bar .sbar__in:focus, .search__bar .sbar__in:focus-visible { outline: none; box-shadow: none; }
@@ -721,21 +721,32 @@ body.has-dock .menubtn-wrap { bottom: calc(var(--cartbar-h) + 26px + var(--safe-
 .noresult__t { margin-top: 22px; max-width: 26ch; font-size: 18px; font-weight: 700; line-height: 1.3; color: #3f3f42; overflow-wrap: anywhere; }
 .noresult__s { margin-top: 8px; max-width: 32ch; font-size: 13px; line-height: 1.4; color: #8d8d93; }
 
-/* 15 Dec 2026: no blur on scroll. The banner stays sharp while it scrolls away (no fade to the
-   blurred copy, no doubled title), and the bar fills with the same maroon as the no-banner bar
-   (Desserts) as the title arrives, instead of a smeared slice of the banner. Applies to every category banner. */
-.chero .chero__b, .cbar__bg .chero__m { display: none; }
-.chero .chero__s, .cat--sda .chero__s { opacity: 1; transform: none; animation: none; }
-.cbar__bg {
-  background:
-    linear-gradient(180deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,0) 65%),
-    linear-gradient(100deg, var(--maroon) 0%, #a52e42 45%, #c4505f 100%);
-  opacity: var(--t, 0);
+/* 25 Dec 2026: the banner melts into the top bar. It stays sharp for the first part of the scroll, softens, then
+   becomes a wash of its own colours, which the bar keeps behind the white title. (From 15 Dec the bar was a fixed maroon.)
+   Three copies are stacked: __s sharp, __b soft, __w wash. __b is barely enlarged so it lines up with the sharp one
+   and the banner's lettering never shows twice. Banner-less pages (Desserts) keep the maroon bar. */
+.chero .chero__b--mid, .cbar__bg > .chero__m > img.chero__b--mid { z-index: 1; filter: blur(9px); transform: scale(1.03); opacity: calc(1 - var(--fade2, 0)); }
+.chero .chero__w, .cbar__bg > .chero__m > img.chero__w { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--hero-pos, 50% 50%); filter: blur(34px) saturate(1.25); transform: scale(1.55); }
+.chero .chero__s { z-index: 2; transform: none; }
+.chero--photo.chero--photo::after { z-index: 3; }
+.cbar__bg { isolation: isolate; opacity: var(--bar, 0); background: #fff; } /* solid, so dishes never show through */
+.cbar__bg .chero__s { display: none !important; }
+/* Even shade so the white title reads on pale banners too. */
+.cbar__bg::after { z-index: 2; background: linear-gradient(180deg, rgba(40,8,4,.3), rgba(40,8,4,.14)); opacity: calc(var(--t, 0) * var(--t, 0) * var(--t, 0)); }
+.cbar__t { transform: translate3d(calc((1 - var(--t, 0)) * -26px), 0, 0); }
+.cat--sda .chero__s { animation-name: meltSharp; animation-timing-function: linear; animation-timeline: scroll(root block); }
+.cat--sda .chero__b--mid, .cat--sda .cbar__bg {
+  animation: meltSoft 1ms linear both; animation-timeline: scroll(root block);
+  animation-range: var(--hero-top, 0px) calc(var(--hero-top, 0px) + var(--span, 200px));
 }
-.cbar__bg::after { content: none; }
-.cat--sda .cbar__bg { animation: barFill 1ms linear both; animation-timeline: scroll(root block);
-  animation-range: var(--hero-top, 0px) calc(var(--hero-top, 0px) + var(--span, 200px)); }
-@keyframes barFill { 0%, 30% { opacity: 0; } 75%, 100% { opacity: 1; } }
+.cat--sda .cbar__bg { animation-name: meltBar; }
+.cat--sda .cbar__t { animation-name: meltTitle; }
+.cat--sda .cbar__bg::after { animation-name: meltShade; }
+@keyframes meltShade { 0%, 80% { opacity: 0; } 100% { opacity: 1; } } /* late, so no line shows between the bar and the last of the banner */
+@keyframes meltSharp { 0%, 38% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes meltSoft { 0%, 60% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes meltBar { 0%, 60% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@keyframes meltTitle { 0%, 60% { opacity: 0; transform: translate3d(-26px, 0, 0); } 95%, 100% { opacity: 1; transform: none; } }
 .cat--plain .cbar__bg { opacity: 0; animation: none; }
 
 /* Table badge as a plain label (config.tableBadgeTap false): no hand cursor or tap flash. */
@@ -743,3 +754,340 @@ body.has-dock .menubtn-wrap { bottom: calc(var(--cartbar-h) + 26px + var(--safe-
 
 /* Time-of-day section wrapper (home.js swaps its contents): no box of its own. */
 .hsec-timed { display: contents; }
+
+/* 20 Dec 2026: header row from the design: Lorella wordmark, Feedback note and a glass ⋮ button. */
+.hero__top { align-items: center; min-height: 42px; }
+.hero__logo { display: block; width: 104px; height: auto; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+.hero__acts { display: flex; align-items: center; gap: 2px; }
+.hero__fb { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hero__fb img { display: block; width: 32px; height: 32px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); transition: transform .15s ease; }
+.hero__fb:active img { transform: scale(.92) rotate(-3deg); }
+.hero__more { /* liquid glass, matching the search bar and table badge */
+  position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+  width: 36px; height: 36px; padding: 0; border-radius: 50%; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.12) 100%);
+  border: 1px solid rgba(255,255,255,.38);
+  -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(.82); backdrop-filter: blur(14px) saturate(170%) brightness(.82);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.12), 0 8px 24px -12px rgba(0,0,0,.45);
+}
+.hero__more::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(140% 90% at 30% -40%, rgba(255,255,255,.42), rgba(255,255,255,0) 60%); }
+.hero__more:active { transform: scale(.94); }
+.hero__top + .hero__bar { margin-top: 12px; }
+
+/* ---------- Feedback (20 Dec 2026), from the "Table Talk feedback screen" design ---------- */
+.fb { min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px; padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  background: #fff; color: #222; }
+.fb__head { display: flex; align-items: center; justify-content: space-between; height: 44px; padding-bottom: 16px; margin-bottom: -12px; border-bottom: 1px solid rgba(34,34,34,.12); box-sizing: content-box; }
+.fb__brand { display: flex; align-items: center; gap: 10px; }
+.fb__note { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(34,34,34,.12); }
+.fb__note img { width: 26px; height: 26px; object-fit: contain; }
+.fb__title { margin: 0; font-size: 18px; font-weight: 600; }
+.fb__close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; color: #333; cursor: pointer; }
+.fb__hero { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 12px; }
+.fb__big { display: grid; place-items: center; width: 140px; height: 140px; border-radius: 50%; overflow: hidden; }
+.fb__big img { width: 150px; height: 150px; flex: none; display: block; mix-blend-mode: multiply; } /* the GIFs have a white ground that shows as the faces squash */
+/* Before a face is picked, the spot shows the Feedback note instead of an empty circle. */
+.fb__big.is-empty { border-radius: 0; overflow: visible; }
+.fb__big.is-empty img { width: 116px; height: 116px; mix-blend-mode: normal; filter: drop-shadow(0 6px 10px rgba(120,90,0,.18)); transform: rotate(-4deg); }
+.fb__big:not(.is-empty) img { animation: fb-pop .28s ease-out; }
+@keyframes fb-pop { from { transform: scale(.85); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .fb__big:not(.is-empty) img { animation: none; } }
+.fb__tag[hidden] { display: block; visibility: hidden; } /* keeps the space so nothing jumps when a face is picked */
+.fb__tag { font-size: 13px; font-weight: 600; color: #fff; background: #222; border-radius: 999px; padding: 6px 14px; }
+.fb__form { display: flex; flex-direction: column; gap: 28px; }
+.fb__set { display: flex; flex-direction: column; gap: 28px; }
+.fb__q { margin: 0; text-align: center; font-size: 22px; line-height: 1.3; font-weight: 600; }
+.fb__faces { display: flex; justify-content: center; align-items: center; gap: 20px; }
+.fb__face { width: 66px; height: 66px; padding: 2px; box-sizing: border-box; border-radius: 50%; border: 3px solid transparent; background: none; opacity: .85; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, opacity .15s ease, transform .15s ease; }
+.fb__face img { width: 56px; height: 56px; border-radius: 50%; display: block; mix-blend-mode: multiply; }
+.fb__face.is-on { border-color: #222; opacity: 1; }
+.fb__face:active { transform: scale(.94); }
+.fb__face:focus-visible, .fb__close:focus-visible, .fb__submit:focus-visible { outline: 3px solid #222; outline-offset: 2px; }
+.fb__comment { height: 120px; box-sizing: border-box; resize: none; border: 2px solid rgba(34,34,34,.18); border-radius: 12px; background: #fff; padding: 12px 14px; font: 16px/1.4 var(--font-ui); color: #222; }
+.fb__comment::placeholder { color: #777; }
+.fb__comment:focus { outline: none; border-color: #222; }
+.fb__submit { height: 52px; border: 0; border-radius: 12px; background: #333; color: #fff; font: 600 16px var(--font-ui); cursor: pointer; }
+.fb__submit:disabled { opacity: .35; cursor: default; }
+.fb__logo { display: block; width: 110px; height: auto; margin: auto auto 0; }
+@media (prefers-reduced-motion: reduce) { .fb__face { transition: none; } }
+/* Feedback fits one iPhone screen above Safari's bottom bar (20 Dec 2026): tighter spacing, smaller hero,
+   and the logo follows the button instead of sitting at the very bottom (where Safari's bar covers it). */
+.fb { gap: 18px; padding-top: calc(env(safe-area-inset-top, 0px) + 12px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+.fb__head { padding-bottom: 12px; margin-bottom: -6px; }
+.fb__hero { gap: 10px; padding-top: 4px; }
+.fb__big { width: 116px; height: 116px; }
+.fb__big img { width: 124px; height: 124px; }
+.fb__big.is-empty img { width: 96px; height: 96px; }
+.fb__form, .fb__set { gap: 18px; }
+.fb__q { font-size: 20px; }
+.fb__comment { height: 96px; }
+.fb__logo { margin: 6px auto 0; }
+@media (max-height: 700px) { /* small phones, e.g. iPhone SE */
+  .fb { gap: 14px; }
+  .fb__form, .fb__set { gap: 14px; }
+  .fb__big { width: 96px; height: 96px; }
+  .fb__big img { width: 103px; height: 103px; }
+  .fb__big.is-empty img { width: 80px; height: 80px; }
+  .fb__comment { height: 80px; }
+}
+/* tabletalk logo back at the bottom of the screen, lifted clear of iPhone Safari's floating bottom bar. */
+.fb { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 52px); }
+.fb__logo { margin: auto auto 0; padding-top: 6px; }
+
+/* Feedback in two steps (20 Dec 2026), from "Table Talk feedback – 2 steps". */
+.fb__lead { display: flex; align-items: center; gap: 10px; }
+.fb__step { font-size: 13px; font-weight: 600; color: #5C5A52; }
+.fb__back { display: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: #fff; color: #222; box-shadow: 0 1px 3px rgba(34,34,34,.12); cursor: pointer; }
+.fb[data-step="2"] .fb__back { display: grid; }
+.fb__pane { flex: 1 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.fb__pane[hidden] { display: none; }
+.fb__pane > .fb__submit { margin-top: auto; }
+.fb__next { margin-top: auto; }
+.fb__rated { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 10px 14px; font-size: 14px; color: #5C5A52; }
+.fb__rated img { width: 40px; height: 40px; border-radius: 50%; display: block; mix-blend-mode: multiply; }
+.fb__rated strong { color: #222; }
+.fb__reasons { display: flex; flex-direction: column; gap: 10px; }
+.fb__reason { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 14px 0 10px; box-sizing: border-box; border-radius: 16px; border: 2px solid rgba(34,34,34,.12); background: #fff; box-shadow: 0 1px 2px rgba(34,34,34,.06); color: #222; font: 600 15px var(--font-ui); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, border-color .15s ease; }
+.fb__reason.is-on { border-color: #222; background: #FFD84D; box-shadow: none; }
+.fb__ricon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: #FFF4C7; }
+.fb__reason.is-on .fb__ricon { background: #fff; }
+.fb__rlabel { flex: 1; }
+.fb__rcheck { display: grid; place-items: center; width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(34,34,34,.25); color: transparent; }
+.fb__reason.is-on .fb__rcheck { border-color: #222; background: #222; color: #fff; }
+.fb__reason:focus-visible, .fb__back:focus-visible { outline: 3px solid #222; outline-offset: 2px; }
+.fb__pane--2 .fb__comment { height: 84px; }
+@media (max-height: 700px) { .fb__reason { height: 50px; } .fb__reasons { gap: 8px; } .fb__pane--2 .fb__comment { height: 64px; } }
+@media (prefers-reduced-motion: reduce) { .fb__reason { transition: none; } }
+/* Reasons as plain outlined buttons (updated design, 20 Dec 2026): white with a black outline, solid black when picked. */
+.fb__reasons { gap: 12px; }
+.fb__reason { justify-content: center; height: 52px; padding: 0 14px; border-radius: 14px; border: 2px solid #222; background: #fff; box-shadow: none; color: #222; font: 600 14px var(--font-ui); letter-spacing: .04em; text-transform: uppercase; text-align: center; }
+.fb__reason.is-on { border-color: #222; background: #222; color: #fff; }
+@media (max-height: 700px) { .fb__reason { height: 46px; } .fb__reasons { gap: 8px; } }
+/* Updated design: narrower, centred reason buttons (240 × 46, 8px apart). */
+.fb__reasons { align-items: center; gap: 8px; }
+.fb__reason { width: 240px; max-width: 100%; height: 46px; border-radius: 12px; }
+@media (max-height: 700px) { .fb__reason { height: 42px; } .fb__reasons { gap: 6px; } }
+/* Back arrow without the white tile (20 Dec 2026). Tap area stays 40px. */
+.fb__back { background: none; box-shadow: none; margin-left: -10px; }
+/* Smaller tabletalk logo at the bottom of Feedback (20 Dec 2026). */
+.fb__logo { width: 86px; }
+/* Home header (logo row + search bar) sits 10px higher on the banner (20 Dec 2026). */
+.hero { padding-top: calc(var(--safe-t) + 2px); }
+/* Search bar and table badge closer to the logo row (20 Dec 2026). */
+.hero__top + .hero__bar { margin-top: 4px; }
+
+/* "About" sheet behind the ⋮ button (20 Dec 2026), from "Restaurant info screen redesign":
+   a round black close button floating above a white sheet, then a striped list of details. */
+.sheet--about .sheet__panel { overflow: visible; padding: 0 0 calc(12px + var(--safe-b)); border-radius: 24px 24px 0 0; }
+.sheet--about .sheet__grip { display: none; }
+.sheet--about .sheet__body { max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; border-radius: inherit; }
+.sheet--about .sheet__x {
+  top: auto; bottom: calc(100% + 16px); left: 50%; right: auto; transform: translateX(-50%);
+  width: 52px; height: 52px; background: #1C1A14; color: #fff; box-shadow: 0 6px 16px -6px rgba(0,0,0,.45);
+}
+.sheet--about .sheet__x svg { width: 22px; height: 22px; stroke-width: 2.4; }
+.sheet--about .sheet__x:active { transform: translateX(-50%) scale(.94); }
+.about__head { padding: 22px 20px 16px; border-bottom: 1px solid #E5E5EA; }
+.about__t { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 26px; line-height: 1.15; letter-spacing: -.02em; color: #1C1A14; }
+.about__list { margin: 0; display: flex; flex-direction: column; font-size: 15px; line-height: 1.45; }
+.about__row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; padding: 14px 20px; background: #fff; }
+.about__row:nth-child(odd) { background: #F7F7F7; }
+.about__row dt { font-weight: 700; color: #1C1A14; }
+.about__row dd { margin: 0; color: #3A3A3C; overflow-wrap: anywhere; }
+.about__row dd.is-ph { color: #6E6E73; }
+/* About sheet, smaller (20 Dec 2026): it looked zoomed in on iPhone. Extra bottom room clears Safari's floating bar. */
+.sheet--about .sheet__panel { padding-bottom: calc(28px + var(--safe-b)); border-radius: 20px 20px 0 0; }
+.sheet--about .sheet__x { width: 42px; height: 42px; bottom: calc(100% + 12px); }
+.sheet--about .sheet__x svg { width: 17px; height: 17px; }
+.about__head { padding: 16px 16px 12px; }
+.about__t { font-size: 20px; }
+.about__list { font-size: 13px; line-height: 1.4; }
+.about__row { grid-template-columns: 100px minmax(0, 1fr); gap: 12px; padding: 10px 16px; }
+/* About sheet: more breathing room on each row (20 Dec 2026). */
+.about__row { padding: 14px 16px; }
+/* Feedback comment placeholder a little smaller (20 Dec 2026). Typed text stays 16px so iPhone doesn't zoom in on tap. */
+.fb__comment::placeholder { font-size: 14px; }
+/* Feedback reasons in sentence case, e.g. "Food quality" (20 Dec 2026). */
+.fb__reason { text-transform: none; letter-spacing: 0; font-size: 15px; }
+/* About rows: a small maroon line icon before each label (21 Dec 2026). */
+.about__row { grid-template-columns: 132px minmax(0, 1fr); }
+.about__row dt { display: flex; align-items: flex-start; gap: 8px; }
+.about__ic { flex: none; width: 18px; height: 18px; margin-top: 0; color: var(--maroon, #861A2D); }
+.about__tel { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(58,58,60,.35); -webkit-user-select: text; user-select: text; }
+.about__tel { text-decoration: none; }   /* no underline under the phone number (21 Dec 2026) */
+/* Google "Review" tile beside the Feedback note (21 Dec 2026). */
+.hero__acts { gap: 6px; }
+.hero__gr {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 7px; background: #fff; color: #1f1f1f;
+  box-shadow: 0 2px 4px rgba(0,0,0,.25); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform .15s ease;
+}
+.hero__gr img { display: block; width: 16px; height: 16px; }
+.hero__gr span { font: 600 8px/1 var(--font-ui); letter-spacing: 0; }
+.hero__gr:active { transform: scale(.94); }
+.hero__gr:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Review tile a little smaller (21 Dec 2026). */
+.hero__gr { width: 32px; height: 32px; border-radius: 6px; gap: 1px; }
+.hero__gr img { width: 14px; height: 14px; }
+.hero__gr span { font-size: 7px; }
+
+/* Feedback: "What influenced your rating?" pop-up, opened after a face is picked (21 Dec 2026) */
+.sheet--fbr .sheet__panel { background: #fff; padding-bottom: calc(20px + var(--safe-b, env(safe-area-inset-bottom, 0px))); }
+.fbr { display: flex; flex-direction: column; gap: 18px; padding: 8px 20px 0; color: #222; }
+.fbr__rated { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #5C5A52; }
+.fbr__rated strong { color: #222; }
+.fbr__q { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; }
+.fbr__list { align-items: stretch; }
+.fbr__done { width: 100%; }
+/* Pop-up options as rounded pills, like the chips on the form (21 Dec 2026) */
+.fbr__list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } /* 2 × 2, every pill the same size */
+.fbr__list .fb__reason { width: 100%; height: 44px; padding: 0 8px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+/* Options picked in the pop-up, shown on the form under the faces (21 Dec 2026) */
+.fb__picked { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: -8px; }
+.fb__picked[hidden] { display: none; }
+.fb__pickedlbl { font-size: 13px; color: #6E6E73; }
+.fb__chip { height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: #222; color: #fff; font: 600 13px var(--font-ui); cursor: pointer; }
+.fb__chipedit { height: 30px; padding: 0 8px; border: 0; background: none; color: #222; font: 600 13px var(--font-ui); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* Small phones: keep the form on one screen once the picked options show */
+@media (max-height: 700px) {
+  .fb--one:has(.fb__picked:not([hidden])) { gap: 10px; }
+  .fb--one:has(.fb__picked:not([hidden])) .fb__big { width: 80px; height: 80px; }
+  .fb--one:has(.fb__picked:not([hidden])) .fb__big img { width: 86px; height: 86px; }
+  .fb--one:has(.fb__picked:not([hidden])) .fb__comment { height: 64px; }
+  .fb--one:has(.fb__picked:not([hidden])) .fb__tag { display: none; } /* the big face already shows the rating */
+  .fb--one:has(.fb__picked:not([hidden])) .fb__q { font-size: 18px; }
+}
+/* Pop-up ✕ matches the feedback page's ✕: plain dark cross, no tinted circle, 44px tap area */
+.sheet--fbr .sheet__x { top: 10px; right: 10px; width: 44px; height: 44px; background: none; color: #333; }
+.sheet--fbr .sheet__x svg { width: 20px; height: 20px; }
+/* Pop-up: the "You rated it" row sits level with the ✕ */
+.sheet--fbr .fbr { margin-top: -22px; }
+.sheet--fbr .fbr__rated { padding-right: 48px; }
+/* Pop-up options as icon tiles, icon above the label (21 Dec 2026) */
+.fbr__list .fbr__tile { height: 84px; flex-direction: column; justify-content: center; gap: 6px; padding: 0 8px; border-radius: 16px; border: 1.5px solid #E2E2E6; background: #fff; color: #222; font: 600 14px var(--font-ui); }
+.fbr__list .fbr__tile .fbr__ic { width: 28px; height: 28px; flex: none; }
+.fbr__list .fbr__tile.is-on { border-color: #222; background: #222; color: #fff; }
+/* Smaller pop-up tiles (21 Dec 2026) */
+.fbr__list { gap: 8px; padding: 0 30px; }
+.fbr__list .fbr__tile { height: 58px; gap: 3px; border-radius: 12px; font-size: 12px; }
+.fbr__list .fbr__tile .fbr__ic { width: 20px; height: 20px; }
+.fbr__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fbr__list .fbr__tile { padding: 0 4px; }
+@media (max-width: 380px) { .fbr__list { padding: 0 14px; } }
+.fbr__q { text-align: center; } /* centred over the tiles */
+/* A little more breathing room in the pop-up */
+.sheet--fbr .fbr { gap: 24px; }
+.sheet--fbr .sheet__panel { padding-bottom: calc(28px + var(--safe-b, env(safe-area-inset-bottom, 0px))); }
+.fbr__list { gap: 12px; }
+.fbr__done { margin-top: 4px; }
+.hero .vegtog { border-left: 0; } /* no divider line before VEG in the home search bar (21 Dec 2026) */
+/* Feedback note and Google Review sit straight on the banner, no tile behind them (21 Dec 2026) */
+.hero__gr { width: 36px; height: 36px; gap: 2px; background: none; border: 0; box-shadow: none; color: #fff; }
+.hero__gr img { width: 18px; height: 18px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
+.hero__gr span { font: 600 8px/1 var(--font-ui); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.hero__fb { width: 36px; height: 36px; }
+/* Person icon beside "Serves" on the dish page and in the customisation pop-up (21 Dec 2026) */
+.pd__serves, .pd__chips .chip--blush { gap: 3px; }
+.pd__serves .ic, .pd__chips .chip--blush .ic, .cz__size .ic { flex: none; color: #8f8c87; }
+.cz__size { display: flex; align-items: center; gap: 3px; }
+/* Dish page details table: side headings (Temperature, Dietary Preference ...) a little darker (21 Dec 2026) */
+.pd--food .pd__row dt, .pd__row dt { color: #3d3d42; font-weight: 500; }
+/* Dish page: price on the same line as the dish name, at the right (21 Dec 2026) */
+.pd__head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-top: 14px; }
+.pd__head .pd__t { margin-top: 0; min-width: 0; }
+.pd__head .pd__p { flex: none; white-space: nowrap; }
+.pd--food .pd__head .pd__p { font-size: 18px; }
+.pd--food .pd__d { margin-bottom: 6px; }
+/* Feedback note a touch smaller: 32px to 30px (21 Dec 2026) */
+.hero__fb img { width: 30px; height: 30px; }
+/* Signature Coffee details: Structure row lists Acidity, Body, Sweetness under it (21 Dec 2026) */
+.pd__sub { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pd__sub li { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+.pd__sub li span:first-child { color: #3d3d42; }
+/* Signature Coffee: Structure is a heading with Acidity, Body and Sweetness as indented sub-headings under it,
+   the whole group on one stripe; rows after it carry on the stripe pattern (21 Dec 2026) */
+.pd__facts--coffee > :nth-child(odd) { background: var(--stripe); }
+.pd--food .pd__grp .pd__row { background: none; }
+.pd--food .pd__row--head { padding-bottom: 4px; }
+.pd--food .pd__row--sub { padding-top: 4px; padding-bottom: 4px; }
+.pd--food .pd__row--sub:last-child { padding-bottom: 13px; }
+.pd--food .pd__row--sub dt { padding-left: 14px; position: relative; color: #5f5f64; }
+.pd--food .pd__row--sub dt::before { content: ""; position: absolute; left: 3px; top: .62em; width: 4px; height: 4px; border-radius: 50%; background: #a0a0a6; }
+/* Google Review sized to the Feedback note: logo + label fill the same 30 x 30 box, same top and bottom (22 Dec 2026) */
+.hero__gr { gap: 1px; }
+.hero__gr img { width: 20px; height: 20px; }
+.hero__gr span { font-size: 9px; line-height: 9px; }
+/* Bestsellers + Chef's Special: icon, title and caption sit a little higher; the dish cards stay put (22 Dec 2026) */
+.hsec--deep .shead--flourish { position: relative; top: -8px; }
+/* ...and their dish cards follow up by a touch (22 Dec 2026) */
+.hsec--deep .rail { position: relative; top: -4px; }
+/* Comfort Breakfast section (home + search) has a slightly smaller header; the dish cards keep their size (22 Dec 2026).
+   Before: icon 42x40, title 16.5px, caption 13px. */
+.home [aria-labelledby="sec-breakfast"] .shead__icon, .search__best .shead__icon { width: 38px; height: 36px; border-radius: 9px; }
+.home [aria-labelledby="sec-breakfast"] .shead--icon .shead__t, .search__best .shead--icon .shead__t { font-size: 15.5px; }
+.home [aria-labelledby="sec-breakfast"] .shead--icon .shead__s, .search__best .shead--icon .shead__s { font-size: 12.25px; }
+/* Dish page: the photo fades softly into the white page instead of ending in a straight line (22 Dec 2026) */
+.pd__media { background: linear-gradient(180deg, #f3ece4 0, #f3ece4 calc(100% - 48px), #fff calc(100% - 4px)); }
+.pd__media img {
+  -webkit-mask-image: linear-gradient(0deg, transparent 4px, rgba(0,0,0,.12) 11px, rgba(0,0,0,.45) 20px, rgba(0,0,0,.82) 34px, #000 48px);
+  mask-image: linear-gradient(0deg, transparent 4px, rgba(0,0,0,.12) 11px, rgba(0,0,0,.45) 20px, rgba(0,0,0,.82) 34px, #000 48px);
+}
+/* ...and everything under the photo sits a touch higher (was 20px; 22 Dec 2026) */
+.pd--food .pd__body { padding-top: 12px; }
+/* Bestsellers + Chef's Special, new look (25 Dec 2026): beige (#f9f6e3) band with rounder scallops, two-tone brown heading,
+   a View all button and three smaller cards in view. Switched per section in the menu data (compactCards, viewAll;
+   swash: true adds a hand-drawn line beside the heading, off since 25 Dec 2026). Delete this block and those switches to return to the earlier look. */
+.hsec--deep {
+  --fe: calc(66px + (100cqw - 2 * var(--gutter) - 20px) / 3 + 56px); /* fade ends beside the dish names */
+  padding-bottom: 30px;
+  background: linear-gradient(180deg, #f9f6e3 0, #f9f6e3 56px, #fbf9ec calc(var(--fe) * .5), #fdfcf6 calc(var(--fe) * .78), #fff var(--fe));
+}
+.hsec--deep::before {
+  height: 12px; background-size: 28px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' viewBox='0 0 28 12'%3E%3Cpath d='M0 12V9C3 9 3 1 7 1S11 9 14 9 17 1 21 1 25 9 28 9V12z' fill='%23F9F6E3'/%3E%3C/svg%3E");
+}
+.hsec--deep .shead__txt { flex: none; }
+.hsec--deep .shead--flourish .shead__t {
+  width: fit-content; color: #7a4a1c; background: linear-gradient(180deg, #a8743a 0%, #5e3510 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hsec--deep .shead--flourish .shead__s { color: #7a5730; font-size: 13px; }
+.shead__line { flex: 1 1 0; min-width: 0; max-width: 130px; height: 20px; margin-left: 4px; fill: none; stroke: #d3b27c; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* "View all" button beside those headings: opens the section into a grid on Home, and "View less" closes it */
+.hsec--deep .hsec__head { align-items: center; gap: 8px; }
+.hsec--deep .shead--flourish { flex: 1 1 0; min-width: 0; width: auto; }
+.hsec__va { position: relative; top: -8px; flex: none; display: inline-flex; align-items: center; gap: 4px; color: #8a6234; }
+.hsec__va::before { content: ""; position: absolute; inset: -10px -8px; } /* easier to tap */
+.hsec__va span { padding: 5px 10px; border-radius: 999px; background: #eedfba; color: #6b4219; font-family: var(--font-product); font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+.hsec__va:active span { transform: scale(.96); }
+.hsec__va.is-open .ic { transform: rotate(180deg); }
+.rail--open { scroll-snap-type: none; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-columns: auto; gap: 22px 12px; overflow: visible; }
+/* Bestsellers + Chef's Special: whole header a little smaller (25 Dec 2026). Before: icon 28px, title 20px, caption 13px, button 12px. */
+.hsec--deep .shead__mark { height: 25px; }
+.hsec--deep .shead--flourish { gap: 9px; }
+.hsec--deep .shead--flourish .shead__t { font-size: 18px; }
+.hsec--deep .shead--flourish .shead__s { font-size: 12px; }
+.hsec__va span { padding: 4px 9px; font-size: 11px; }
+/* ...and it sits 5px higher, with the cards following so the gap between them stays the same (padding-top was 24px) */
+.hsec--deep { padding-top: 19px; }
+/* Opening or closing a section must not move the page: stop the browser re-aiming the scroll at whatever sits below it */
+.home { overflow-anchor: none; }
+/* Bestsellers + Chef's Special: white grid lines on the beige, 44px squares; they disappear as the beige fades to white (25 Dec 2026) */
+.hsec--deep {
+  background:
+    linear-gradient(90deg, #fff 1.5px, transparent 1.5px) 28px 0 / 44px 100%,
+    linear-gradient(180deg, #fff 1.5px, transparent 1.5px) 0 24px / 100% 44px,
+    linear-gradient(180deg, #f9f6e3 0, #f9f6e3 56px, #fbf9ec calc(var(--fe) * .5), #fdfcf6 calc(var(--fe) * .78), #fff var(--fe));
+}
+/* Bestsellers: the user's own animated hand (25 Dec 2026; still version: bestsellers-hand.png). The earlier hand is still in assets/img/sec/bestsellers.png. */
+.hsec--deep[aria-labelledby="sec-bestsellers"] .shead__mark { height: 30px; }
+.hsec--deep[aria-labelledby="sec-bestsellers"] .twinkle { display: none; } /* the animated hand has its own spark lines */
+
+/* 26 Dec 2026: shorter bottom banner on Home only (was 900 / 460). The photo is trimmed top and bottom so the
+   tabletalk logo stays centred; the trim removes the white curve drawn in the photo, so ::before redraws it.
+   To go back to the taller banner, delete this block. */
+.home .powered { overflow: hidden; }
+.home .powered img { aspect-ratio: 900 / 350; object-position: 50% 45%; }
+.home .powered::before { content: ""; position: absolute; z-index: 1; top: 0; left: -20%; width: 140%; aspect-ratio: 140 / 16.7; margin-top: -11.7%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: var(--paper); }

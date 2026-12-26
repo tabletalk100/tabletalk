@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Lorella menu console</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="console.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <p class="brand"><span class="brand__m"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M12 6.500V19" stroke="#fff" stroke-width="3.600" stroke-linecap="round"/></svg></span>TableTalk</p>
+      <button class="acct" type="button" data-tab="cafe" data-quiet><img src="../assets/img/brand/lorella-logo.png" alt="" /><span><b>Lorella Cafe</b><small>Menu console</small></span><i data-i="chev"></i></button>
+      <nav aria-label="Console">
+        <h2>Menu</h2>
+        <button type="button" data-tab="dishes"><i data-i="dish"></i>Dishes</button>
+        <button type="button" data-tab="categories"><i data-i="folder"></i>Categories</button>
+        <h2>Home page</h2>
+        <button type="button" data-tab="banners"><i data-i="image"></i>Banners</button>
+        <button type="button" data-tab="rows"><i data-i="rows"></i>Dish rows</button>
+        <button type="button" data-tab="search"><i data-i="search"></i>Search words</button>
+        <h2>Cafe</h2>
+        <button type="button" data-tab="feedback"><i data-i="chat"></i>Feedback</button>
+        <button type="button" data-tab="cafe"><i data-i="shop"></i>Cafe details</button>
+        <button type="button" data-tab="history"><i data-i="clock"></i>History</button>
+      </nav>
+      <div class="note"><b>Saved on this Mac</b><p>Your changes save here first. Guests see them after the menu is published.</p><button class="btn btn--small" id="undo" type="button">Undo last change</button> <button class="btn btn--small" id="logout" type="button" hidden>Log out</button></div>
+    </aside>
+    <div class="body">
+      <main id="view" tabindex="-1"><p class="empty">Opening the menu…</p></main>
+    </div>
+    <aside class="phone" aria-label="Menu preview" hidden>
+      <div class="phone__bar"><span>Preview</span><button class="btn btn--small" type="button" id="pvhome">Go to home page</button><button class="btn btn--small" type="button" id="pvclose">Close</button></div>
+      <div class="phone__frame"><iframe id="pv" title="Menu preview"></iframe></div>
+    </aside>
+  </div>
+  <button class="btn btn--main pvbtn" type="button" id="pvopen"><i data-i="phone"></i>Preview menu</button>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="console.js"></script>
+</body>
+</html>

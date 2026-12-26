@@ -10,6 +10,7 @@ const impl = config.useMocks ? mock : live;
 
 export const auth = impl.authApi;
 export const orders = impl.orderApi;
+export const feedback = impl.feedbackApi;
 export { ApiError, setAuthToken } from "./http.js";
 
 /* ---- Menu, cached per restaurant for the session ---- */

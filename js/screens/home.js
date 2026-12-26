@@ -15,8 +15,8 @@ export function searchBar({ hint, vegOn, asLink = true, value = "", back = false
   return html`<div class="sbar${back ? " sbar--back" : ""}">
     ${back ? html`<button class="sbar__back" type="button" data-action="back" aria-label="Back">${icons.back(20)}</button>` : ""}
     ${asLink
-      ? html`<a class="sbar__field" href="#/search" aria-label="Search the menu">${icons.search(20)}<span class="sbar__ph">Search “<span data-hint>${hint}</span>”</span></a>`
-      : html`<label class="sbar__field">${back ? "" : icons.search(20)}<span class="sr-only">Search the menu</span><input class="sbar__in" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search “${hint}”" value="${value}" autofocus /></label>`}
+      ? html`<a class="sbar__field" href="#/search" aria-label="Search the menu">${icons.search(20)}<span class="sbar__ph">“<span data-hint>${hint}</span>”</span></a>`
+      : html`<label class="sbar__field">${back ? "" : icons.search(20)}<span class="sr-only">Search the menu</span><input class="sbar__in" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="“${hint}”" value="${value}" autofocus /></label>`}
     ${vegToggle(vegOn)}
   </div>`;
 }
@@ -51,17 +51,17 @@ export function msToNextSlot(sec, now = new Date()) {
   return bounds.length ? Math.min((Math.min(...bounds) - h) * 3600e3 + 1000, 3600e3) : 3600e3;
 }
 
-// iPhone Safari paints the strip behind the clock and battery with the page background
-// (older Safari uses theme-color). On Home both take the banner's top maroon so the banner
-// reads edge to edge; other screens keep the usual beige.
-const HOME_TOP = "#841929";
-function topTint(on) {
-  document.documentElement.classList.toggle("top-home", on);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", on ? HOME_TOP : "#861A2D");
-}
+// The link asked for the regular photo banner (&banner=classic, noted in main.js on arrival).
+const classicBanner = () => { try { return sessionStorage.getItem("tt.banner") === "classic"; } catch { return false; } };
+
+// Badge sections (Bestsellers, Chef's Special) opened with "View all"; remembered so Back from a dish finds them still open.
+const openSections = new Set();
+const RAIL_MAX = 8; // dishes in a closed row
 
 export function render({ menu, state }) {
   const { restaurant, categories, items } = menu;
+  const heroes = classicBanner() && restaurant.heroesClassic?.length ? restaurant.heroesClassic : restaurant.heroes;
+  const customCats = new Set(categories.filter((c) => c.cardCustomization === true).map((c) => c.id));
   const veg = state.vegMode;
   const visible = items.filter((i) => !veg || i.veg);
   const rawName = state.session?.user?.name?.trim() || "";
@@ -78,13 +78,15 @@ export function render({ menu, state }) {
       : sec.badge ? visible.filter((i) => i.badge === sec.badge)
       : visible.filter((i) => i.categoryId === sec.categoryId);
     if (!list.length) return "";
-    const sub = sec.style === "flourish" ? "" : sec.subtitle || `${list.length} items`;
+    const open = !!sec.viewAll && openSections.has(sec.id);
+    const sub = sec.style === "flourish" ? sec.subtitle || "" : sec.subtitle || `${list.length} items`;
     return html`<section class="hsec${sec.bg === "cream" || sec.bg === "cream-deep" ? " hsec--cream" : ""}${sec.bg === "cream-deep" ? " hsec--deep" : ""}${sec.animated ? " hsec--live" : ""}" aria-labelledby="sec-${sec.id}">
       <div class="hsec__head">
-        ${sectionHead(sec.title, sub, { accent: sec.style === "accent", flourish: sec.style === "flourish", id: `sec-${sec.id}`, icon: sec.icon, iconHeight: sec.iconHeight, twinkle: sec.animated })}
-        ${sec.categoryId ? html`<a class="hsec__all" href="#/c/${sec.categoryId}">See all ${icons.chevronRight(14)}</a>` : ""}
+        ${sectionHead(sec.title, sub, { accent: sec.style === "accent", flourish: sec.style === "flourish", id: `sec-${sec.id}`, icon: sec.icon, iconHeight: sec.iconHeight, twinkle: sec.animated, swash: sec.swash })}
+        ${sec.categoryId ? html`<a class="hsec__all" href="#/c/${sec.categoryId}">See all ${icons.chevronRight(14)}</a>`
+          : sec.viewAll && sec.badge ? html`<button class="hsec__va${open ? " is-open" : ""}" type="button" data-va="${sec.id}" aria-expanded="${open ? "true" : "false"}" aria-label="${open ? "View less" : "View all"} ${sec.title}"><span>${open ? "View less" : "View all"}</span>${icons.chevronDown(12)}</button>` : ""}
       </div>
-      ${rail(sec.items ? list : list.slice(0, 8), { badge: !sec.badge, compact: !sec.badge })}
+      ${rail(sec.items || open ? list : list.slice(0, RAIL_MAX), { open, lazy: !open, badge: !sec.badge, compact: !sec.badge || sec.compactCards === true, customCats })}
     </section>`;
   };
   const sections = restaurant.sections.map((sec) => sec.timeSlots
@@ -94,11 +96,21 @@ export function render({ menu, state }) {
   const node = el(html`<main class="screen home">
     <header class="hero">
       <div class="hero__slides" aria-hidden="true">
-        ${restaurant.heroes.map((h, i) => typeof h === "object" && h.video
-          ? html`<video class="hero__img hero__vid ${i === 0 ? "is-on" : ""}" src="${h.video}" poster="${h.poster || ""}" muted playsinline webkit-playsinline disablepictureinpicture ${restaurant.heroes.length === 1 ? html`loop autoplay` : ""} preload="${i === 0 ? "auto" : "metadata"}"></video>`
+        ${heroes.map((h, i) => typeof h === "object" && h.video
+          ? html`<video class="hero__img hero__vid ${i === 0 ? "is-on" : ""}" src="${h.video}" poster="${h.poster || ""}" muted playsinline webkit-playsinline disablepictureinpicture ${heroes.length === 1 ? html`loop autoplay` : ""} preload="${i === 0 ? "auto" : "metadata"}"></video>`
           : html`<img class="hero__img ${i === 0 ? "is-on" : ""}" src="${h}" alt="" ${i ? html`loading="lazy"` : html`fetchpriority="high"`} decoding="async" />`)}
       </div>
-      <h1 class="hero__welcome">Welcome to ${restaurant.name}</h1>
+      <h1 class="sr-only">Welcome to ${restaurant.name}</h1>
+      <div class="hero__top">
+        <img class="hero__logo" src="assets/img/brand/lorella-wordmark.png" alt="${restaurant.name}" width="130" height="32" />
+        <div class="hero__acts">
+          <button class="hero__fb" type="button" data-action="feedback" aria-label="Give feedback"><img src="assets/img/brand/feedback-note.png" alt="" width="42" height="42" /></button>
+          ${restaurant.reviewUrl
+          ? html`<a class="hero__gr" href="${restaurant.reviewUrl}" target="_blank" rel="noopener noreferrer" aria-label="Review us on Google"><img src="assets/img/brand/google-g-clear.png" alt="" width="18" height="18" /><span>Review</span></a>`
+          : html`<button class="hero__gr" type="button" data-action="review-soon" aria-label="Review us on Google"><img src="assets/img/brand/google-g-clear.png" alt="" width="18" height="18" /><span>Review</span></button>`}
+          <button class="hero__more" type="button" data-action="more" aria-label="More options">${icons.moreV(18)}</button>
+        </div>
+      </div>
       <div class="hero__bar">
         ${searchBar({ hint: restaurant.searchHints[0], vegOn: veg })}
         ${config.tableBadgeTap
@@ -168,6 +180,42 @@ export function render({ menu, state }) {
   const onVis = () => { const s = slides[cur]; if (!document.hidden && alive && s?.tagName === "VIDEO" && s.paused) playVideo(s); };
   document.addEventListener("visibilitychange", onVis);
 
+  // "View all" / "View less": the section switches to a grid of all its dishes right here on Home, and back.
+  // Instant on purpose, no animation (25 Dec 2026). The cards are kept, so photos and the header icon never reload.
+  node.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-va]");
+    if (!btn) return;
+    const id = btn.dataset.va;
+    if (!openSections.delete(id)) openSections.add(id);
+    const open = openSections.has(id);
+    const title = restaurant.sections.find((s) => s.id === id).title;
+    const label = open ? "View less" : "View all";
+    btn.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", `${label} ${title}`);
+    btn.querySelector("span").textContent = label;
+    const box = btn.closest(".hsec");
+    const row = box.querySelector(".rail");
+    if (open) {
+      // Add the dishes the closed row leaves out, if there are any.
+      const full = el(html`<div>${buildSection(restaurant.sections.find((s) => s.id === id))}</div>`).querySelectorAll(".rail__cell");
+      [...full].slice(row.children.length).forEach((c) => row.append(c));
+      readyPhotos(row);
+    } else {
+      [...row.children].slice(RAIL_MAX).forEach((c) => c.remove());
+    }
+    row.classList.toggle("rail--open", open);
+    row.scrollLeft = 0; // start from the first dish both ways
+  });
+  // Load a section's off-screen photos as it comes near, so the grid opens with every picture already there.
+  function readyPhotos(row) {
+    row.querySelectorAll(".pcard__img").forEach((i) => { i.decoding = "sync"; i.loading = "eager"; });
+  }
+  const nearby = "IntersectionObserver" in window ? new IntersectionObserver((seen) => seen.forEach((x) => {
+    if (x.isIntersecting) { readyPhotos(x.target); nearby.unobserve(x.target); }
+  }), { rootMargin: "300px 0px" }) : null;
+  node.querySelectorAll("[data-va]").forEach((b) => nearby?.observe(b.closest(".hsec").querySelector(".rail")));
+
   const undrag = dragScroll(node.querySelector(".cats"));
 
   // Time-of-day sections: swap to the next slot when its hour arrives, even with the page left open.
@@ -195,7 +243,7 @@ export function render({ menu, state }) {
   return {
     el: node,
     // Start the banner only once the screen is on the page (play() on a detached <video> is refused by Safari).
-    afterMount() { topTint(true); if (!reduce && slides.length) show(0); },
-    destroy: () => { topTint(false); clearTimeout(slotTimer); document.removeEventListener("visibilitychange", onSlotVis); alive = false; clearInterval(timer); clearTimeout(slideTimer); document.removeEventListener("visibilitychange", onVis); slides.forEach((s) => s.tagName === "VIDEO" && s.pause()); undrag(); },
+    afterMount() { if (!reduce && slides.length) show(0); },
+    destroy: () => { nearby?.disconnect(); clearTimeout(slotTimer); document.removeEventListener("visibilitychange", onSlotVis); alive = false; clearInterval(timer); clearTimeout(slideTimer); document.removeEventListener("visibilitychange", onVis); slides.forEach((s) => s.tagName === "VIDEO" && s.pause()); undrag(); },
   };
 }

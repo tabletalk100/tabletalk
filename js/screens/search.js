@@ -54,7 +54,7 @@ export function render({ menu, query, state }) {
         : sec.items ? sec.items.map((id) => menu.items.find((i) => i.id === id)).filter(ok)
         : menu.items.filter((i) => i.tags?.includes(sec.tag) && ok(i)).slice(0, 8);
       body.innerHTML = picks.length
-        ? String(html`<section class="hsec search__best" aria-labelledby="search-sec-breakfast">${sectionHead(sec.title, sec.subtitle, { id: "search-sec-breakfast", icon: sec.icon })}${rail(picks, { compact: true })}</section>`)
+        ? String(html`<section class="hsec search__best" aria-labelledby="search-sec-breakfast">${sectionHead(sec.title, sec.subtitle, { id: "search-sec-breakfast", icon: sec.icon })}${rail(picks, { compact: true, customCats: new Set(menu.categories.filter((c) => c.cardCustomization === true).map((c) => c.id)) })}</section>`)
         : "";
       return;
     }

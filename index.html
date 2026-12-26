@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#861A2D" />
+  <meta name="theme-color" content="#FFFFFF" />
   <meta name="format-detection" content="telephone=no" />
   <title>Lorella Cafe · TableTalk</title>
   <meta name="description" content="Scan, browse and order from your table." />
@@ -14,9 +14,13 @@
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/screens.css" />
-  <link rel="preload" as="image" href="assets/img/hero/home-xmas-poster-v10.jpg" />
+  <link rel="preload" as="image" href="assets/img/hero/home-1-v2.jpg" />
 </head>
 <body>
+  <!-- Opening animation (22 Dec 2026). Plays once per tab; data-wait holds it until main.js says the first screen is ready.
+       Must stay first in body, without defer/async. Delete this line to switch it off. -->
+  <script src="js/tabletalk-splash.js" data-wait></script>
+  <div class="top-tint" aria-hidden="true"></div>
   <div id="app" class="app" aria-live="polite"></div>
   <div id="overlay-root"></div>
   <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>

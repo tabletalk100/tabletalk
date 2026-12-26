@@ -4,7 +4,7 @@
  */
 import { config } from "../config.js";
 import { ApiError } from "./http.js";
-import { restaurant, categories, items } from "./mock/menu-data.js";
+import { restaurant, categories, items } from "./mock/menu.js"; // menu-data.js plus the console's changes
 
 const wait = (ms = config.mockLatency) => new Promise((r) => setTimeout(r, ms * (0.6 + Math.random() * 0.8)));
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -75,6 +75,28 @@ export const menuApi = {
   async getRestaurant(rid) { await wait(250); assertRestaurant(rid); return clone(restaurant); },
   async getCategories(rid) { await wait(200); assertRestaurant(rid); return clone(categories); },
   async getItems(rid) { await wait(300); assertRestaurant(rid); return clone(items); },
+};
+
+/** Development only: keeps submitted feedback on this phone (localStorage "tt.mock.feedback"). On the local servers it is
+ *  also sent to dev-server.py, for the console's Feedback page. The live demo has nowhere to send it yet. */
+const onLocalServer = /^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(location.hostname);
+export const feedbackApi = {
+  async submit({ restaurantId, table, mood, reasons = [], comment }) {
+    await wait(600);
+    assertRestaurant(restaurantId);
+    if (!["bad", "okay", "good", "great"].includes(mood)) throw new ApiError("Pick how your visit was.", { status: 422, code: "invalid_mood" });
+    const entry = { restaurantId, table, mood, reasons, comment: comment || "", at: Date.now() };
+    if (onLocalServer) {
+      const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) }).catch(() => null);
+      if (!r?.ok) throw new ApiError("Couldn't send your feedback. Try again.", { status: r?.status || 0, code: "feedback_failed" });
+    }
+    try {
+      const list = JSON.parse(localStorage.getItem("tt.mock.feedback") || "[]");
+      list.unshift(entry);
+      localStorage.setItem("tt.mock.feedback", JSON.stringify(list.slice(0, 50)));
+    } catch { /* storage unavailable: nothing kept */ }
+    return entry;
+  },
 };
 
 export const orderApi = {

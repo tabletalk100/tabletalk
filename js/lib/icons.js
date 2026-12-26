@@ -4,6 +4,11 @@ const svg = (body, { size = 24, vb = "0 0 24 24", stroke = 2, fill = "none" } = 
   raw(`<svg class="ic" width="${size}" height="${size}" viewBox="${vb}" fill="${fill}" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`);
 
 export const icons = {
+  /** Three vertical dots for the Home header's "More options" button. */
+  moreV: (s = 18) => svg('<circle cx="12" cy="5.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.9" fill="currentColor" stroke="none"/>', { size: s }),
+  /** Outline person / two people for the "Serves" chip (one person for Serves 1, two for more). */
+  person: (s = 14) => svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/>', { size: s, stroke: 1.8 }),
+  people: (s = 14) => svg('<circle cx="9" cy="8.5" r="3.4"/><path d="M2.6 20.5c.5-3.6 3-5.7 6.4-5.7s5.9 2.1 6.4 5.7"/><path d="M14.6 5.4a3.3 3.3 0 11.9 6.4"/><path d="M17.4 14.9c2.4.6 3.8 2.6 4.1 5.6"/>', { size: s, stroke: 1.8 }),
   back: (s = 22) => svg('<path d="M15 5l-7 7 7 7"/>', { size: s, stroke: 2 }),
   search: (s = 22) => svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6"/>', { size: s, stroke: 2.2 }),
   close: (s = 14) => svg('<path d="M6 6l12 12M18 6L6 18"/>', { size: s, stroke: 2.2 }),

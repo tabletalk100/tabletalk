@@ -1,19 +1,25 @@
-# Christmas home banner — latest version (saved 2026-12-15)
+# Christmas home banner — latest version (v19, saved 2026-12-24)
 
-This is the most recent Christmas banner (v10), the one live on 2026-12-15.
-Older versions (e.g. home-xmas-v5) are NOT the one to restore.
+v19 is the most recent Christmas banner: navy night sky, silver "Merry Christmas", Santa's sleigh pulled by a
+walking reindeer (7.7 s loop, 1170 px wide). The scene is moved down 108 px from the user's original so the search
+bar doesn't cover the lettering.
 
-Files kept here (copies; the live ones are in assets/):
-- home-xmas-v10.mp4         -> assets/video/home-xmas-v10.mp4
-- home-xmas-poster-v10.jpg  -> assets/img/hero/home-xmas-poster-v10.jpg
-- hero-video.css            -> the hero video styles from css/screens.css at the time (for reference)
+Earlier versions (only if asked for):
+- v18 = same navy design, larger lettering, softer (720 x 622); poster v18
+- v17 = red, sleigh, silver lettering, lower trees; poster v17
+- v16 = same as v17 with higher trees, sharper (1170 px wide); poster v16
+- v11 = blue Santa video without the white flash; v10 = the same with the flash; both use poster v10
+
+Files here are copies; the live ones are in assets/video/ and assets/img/hero/ under the same names.
+hero-video.css = older hero video styles from css/screens.css (for reference).
 
 ## To restore
-1. Copy the two files back to the paths above if they are missing.
-   If the live site ever served a different file under the same name, give them new names
-   (e.g. home-xmas-v11.mp4) so Vercel's CDN doesn't serve a stale copy.
+1. Copy the video and poster back to assets/ if they are missing.
+   If the live site ever served a different file under the same name, use new names
+   so Vercel's CDN doesn't serve a stale copy.
 2. In js/services/mock/menu-data.js set:
 
-    heroes: [
-      { video: "assets/video/home-xmas-v10.mp4", poster: "assets/img/hero/home-xmas-poster-v10.jpg" },
-    ],
+    heroes: [{ video: "assets/video/home-xmas-v19.mp4", poster: "assets/img/hero/home-xmas-poster-v19.jpg" }],
+
+3. In index.html, point the image preload at the same poster.
+4. In css/screens.css, .hero__vid background: #2a2d37 for v19 (red v16/v17: #880104; blue v10/v11: #12304f).

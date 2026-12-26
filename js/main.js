@@ -1,14 +1,14 @@
 import { config } from "./config.js";
 import "./lib/no-zoom.js";
 import "./lib/no-copy.js";
-import { route, fallback, start, parse, navigate, back } from "./router.js";
+import { route, fallback, start, parse, navigate, back, arrivedByBack } from "./router.js";
 import { getState, setState, subscribe, addOne, removeOne, cartQty, cartCount } from "./store.js";
 import { loadMenu, setAuthToken } from "./services/index.js";
 import { qsa } from "./lib/dom.js";
 import { addInner, errorState } from "./ui/components.js";
 import { toast } from "./ui/overlays.js";
 import { renderCartBar } from "./ui/cartbar.js";
-import { openCustomization, openTableSheet } from "./ui/sheets.js";
+import { openCustomization, openTableSheet, openAboutSheet } from "./ui/sheets.js";
 
 import * as entry from "./screens/entry.js";
 import * as authScreens from "./screens/auth.js";
@@ -18,6 +18,7 @@ import * as item from "./screens/item.js";
 import * as search from "./screens/search.js";
 import * as checkout from "./screens/checkout.js";
 import * as orders from "./screens/orders.js";
+import * as feedbackScreen from "./screens/feedback.js";
 
 const app = document.getElementById("app");
 
@@ -27,6 +28,11 @@ const app = document.getElementById("app");
   const r = p.get("r") || p.get("restaurant");
   const t = p.get("t") || p.get("table");
   if (t) {
+    // "&banner=classic" in the link shows the regular photo banner instead of the seasonal one, for this tab's visit.
+    try {
+      if (p.get("banner") === "classic") sessionStorage.setItem("tt.banner", "classic");
+      else sessionStorage.removeItem("tt.banner");
+    } catch { /* storage blocked: the seasonal banner shows */ }
     // Every scan starts a fresh visit at the login page: drop any earlier sign-in on this phone,
     // the same as "Sign out" (session, pending OTP, cart and this visit's orders).
     // A refresh or reopen without scanning keeps the customer signed in.
@@ -51,6 +57,7 @@ route("/search", search.render, { table: true, auth: true, menu: true, cartbar: 
 route("/cart", checkout.render, { table: true, auth: true, menu: true });
 route("/orders", orders.renderList, { table: true, auth: true, menu: true });
 route("/orders/:id", orders.renderDetail, { table: true, auth: true, menu: true });
+route("/feedback", feedbackScreen.render, { table: true, auth: true, menu: true });
 fallback(entry.renderNotFound);
 
 /* ---------- Rendering ---------- */
@@ -81,6 +88,7 @@ async function render({ keepScroll = false } = {}) {
       if (token !== renderToken) return;
       app.innerHTML = `<main class="screen screen--center">${errorState(err.message || "Something went wrong.")}</main>`;
       app.dataset.key = key;
+      splashReady();
       app.querySelector('[data-action="retry"]')?.addEventListener("click", () => render());
       return;
     }
@@ -89,7 +97,7 @@ async function render({ keepScroll = false } = {}) {
 
   current?.destroy?.();
   current = null;
-  const ctx = { params: r.params, query: r.query, menu, state, rerender: () => render({ keepScroll: true }) };
+  const ctx = { params: r.params, query: r.query, menu, state, isBack: arrivedByBack(), rerender: () => render({ keepScroll: true }) }; // isBack: arrived by Back (category pages reopen their last tab)
   try {
     const out = await r.handler(ctx);
     if (token !== renderToken) { out?.destroy?.(); return; }
@@ -103,14 +111,14 @@ async function render({ keepScroll = false } = {}) {
   app.dataset.cartbar = r.meta.cartbar ? "1" : "";
   renderCartBar({ visible: !!r.meta.cartbar, menu });
 
-  const y = keepScroll ? scrollMemory.get(key) ?? window.scrollY : (scrollMemory.has(key) && isBackNav ? scrollMemory.get(key) : 0);
-  isBackNav = false;
+  const y = keepScroll ? scrollMemory.get(key) ?? window.scrollY : (scrollMemory.has(key) && arrivedByBack() ? scrollMemory.get(key) : 0);
   window.scrollTo(0, y);
   current?.afterMount?.();
+  if (!r.path.startsWith("/r/")) splashReady(); // the QR landing only loads and moves on, so the splash stays over it
   if (!keepScroll) document.title = pageTitle(menu);
 }
-let isBackNav = false;
-window.addEventListener("popstate", () => { isBackNav = true; });
+/** Lets the opening animation (js/tabletalk-splash.js) open onto the page. */
+const splashReady = () => window.TableTalkSplash?.ready();
 
 function pageTitle(menu) {
   const name = menu?.restaurant?.name || "TableTalk";
@@ -184,6 +192,20 @@ document.addEventListener("click", async (e) => {
       openCustomization(it, groups);
       break;
     }
+    case "feedback":
+      e.preventDefault();
+      navigate("/feedback");
+      break;
+    // Google "Review" tile on Home while Lorella's review link isn't set yet (restaurant.reviewUrl, 21 Dec 2026).
+    case "review-soon":
+      e.preventDefault();
+      toast("Google reviews are coming soon", { icon: "info" });
+      break;
+    // Home header ⋮ button: the restaurant's "About" sheet (20 Dec 2026).
+    case "more":
+      e.preventDefault();
+      loadMenu(getState().restaurantId).then((m) => openAboutSheet(m.restaurant)).catch(() => toast("Couldn't load the restaurant details. Try again.", { icon: "error" }));
+      break;
     case "table-menu":
       e.preventDefault();
       openTableSheet();

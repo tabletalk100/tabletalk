@@ -50,13 +50,19 @@ export function productCard(item, { customization = false, lazy = true, badge = 
     </div>
     ${compact
       // Compact (3-up rails): name, serving size and price only.
-      ? dishLink("pcard__body", item, html`
-      <h3 class="pcard__title">${item.name}</h3>
-      <p class="pcard__serves">Serves ${item.serves}</p>
-      <p class="pcard__price">${money(item.price)}</p>`, html`tabindex="-1"`)
+      // A dish with options also gets the Customisation chip's down-arrow beside "Serves" (21 Dec 2026);
+      // it sits outside the dish link so it is a button of its own.
+      ? html`<div class="pcard__body">
+      ${dishLink("pcard__name", item, html`<h3 class="pcard__title">${item.name}</h3>`, html`tabindex="-1"`)}
+      <div class="pcard__servesrow">
+        <p class="pcard__serves">${item.serves > 1 ? icons.people(12) : icons.person(12)}Serves ${item.serves}</p>
+        ${(customization || item.customisable) && !item.outOfStock ? html`<button class="pcard__custom" type="button" data-action="open-custom" data-id="${item.id}" aria-haspopup="dialog" aria-label="Customise ${item.name}">${icons.chevronDown(8)}</button>` : ""}
+      </div>
+      ${dishLink("pcard__name", item, html`<p class="pcard__price">${money(item.price)}</p>`, html`tabindex="-1"`)}
+    </div>`
       : html`<div class="pcard__chips">
-      <span class="chip chip--grey">Serves ${item.serves}</span>
-      ${(customization || item.customisable) && !item.outOfStock ? html`<button class="chip chip--custom" data-action="open-custom" data-id="${item.id}" aria-haspopup="dialog">Customisation</button>` : ""}
+      <span class="chip chip--serves">${item.serves > 1 ? icons.people(12) : icons.person(12)}Serves ${item.serves}</span>
+      ${(customization || item.customisable) && !item.outOfStock ? html`<button class="chip chip--custom" data-action="open-custom" data-id="${item.id}" aria-haspopup="dialog">Customisation${icons.chevronDown(7)}</button>` : ""}
     </div>
     ${dishLink("pcard__body", item, html`
       <h3 class="pcard__title">${item.name}</h3>
@@ -65,18 +71,18 @@ export function productCard(item, { customization = false, lazy = true, badge = 
   </article>`;
 }
 
-export function sectionHead(title, subtitle, { accent = false, flourish = false, id, icon, iconHeight, twinkle = false } = {}) {
+export function sectionHead(title, subtitle, { accent = false, flourish = false, id, icon, iconHeight, twinkle = false, swash = false } = {}) {
   const text = html`<h2 class="shead__t" ${id ? html`id="${id}"` : ""}>${title}</h2>
     ${subtitle ? html`<p class="shead__s">${subtitle}</p>` : ""}`;
-  // Flourish: free-standing icon, brown title and a hand-drawn stroke trailing off to the right.
+  // Flourish: free-standing icon and brown title, with an optional caption under the title.
   if (flourish) {
     return html`<header class="shead shead--flourish">
       ${icon ? html`<span class="shead__markwrap">
         <img class="shead__mark" src="${icon}" alt="" ${iconHeight ? html`style="height:${iconHeight}px"` : ""} decoding="async" />
-        ${twinkle ? html`<i class="twinkle twinkle--1" aria-hidden="true"></i><i class="twinkle twinkle--2" aria-hidden="true"></i><i class="twinkle twinkle--3" aria-hidden="true"></i>` : ""}
+        ${twinkle ? html`<i class="twinkle twinkle--1" aria-hidden="true"></i><i class="twinkle twinkle--2" aria-hidden="true"></i>` : ""}
       </span>` : ""}
-      <h2 class="shead__t" ${id ? html`id="${id}"` : ""}>${title}</h2>
-      <svg class="shead__swash" viewBox="0 0 300 34" aria-hidden="true"><path d="M8 26C30 25 55 18 78 8c8-3 9 1 5 7-4 7-4 11 14 12 55 3 125-8 193-23m0 0-9 13" /></svg>
+      ${subtitle ? html`<div class="shead__txt">${text}</div>` : html`<h2 class="shead__t" ${id ? html`id="${id}"` : ""}>${title}</h2>`}
+      ${swash ? html`<svg class="shead__line" viewBox="0 0 150 22" aria-hidden="true"><path d="M2 17C16 10 34 4 41 5c6 1-9 8-5 9 8 2 52-7 98-8 9 0 15 1 13 5-2 5-14 6-14 1 0-4 8-7 15-9"/></svg>` : ""}
     </header>`;
   }
   // With an icon: a small illustrated tile beside the title and a warm subtitle.
@@ -88,8 +94,9 @@ export function sectionHead(title, subtitle, { accent = false, flourish = false,
     : html`<header class="shead ${accent ? "shead--accent" : ""}">${text}</header>`;
 }
 
+// opts.customCats: ids of categories whose dishes show the Customisation chip (cardCustomization), so rail cards match.
 export function rail(items, opts = {}) {
-  return html`<div class="rail${opts.compact ? " rail--3" : ""} no-scrollbar" role="list">${items.map((i) => html`<div class="rail__cell" role="listitem">${productCard(i, opts)}</div>`)}</div>`;
+  return html`<div class="rail${opts.compact ? " rail--3" : ""}${opts.open ? " rail--open" : ""} no-scrollbar" role="list">${items.map((i) => html`<div class="rail__cell" role="listitem">${productCard(i, { ...opts, customization: !!opts.customization || !!opts.customCats?.has(i.categoryId) })}</div>`)}</div>`;
 }
 
 export function poweredBy(image) {

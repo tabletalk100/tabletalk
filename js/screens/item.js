@@ -2,16 +2,31 @@ import { html, el, money } from "../lib/dom.js";
 import { icons, vegMark, itemMark } from "../lib/icons.js";
 import { addControl, circleBtn } from "../ui/components.js";
 import { renderNotFound } from "./entry.js";
+import { config } from "../config.js";
 
 // Drinks keep the original dish page; every food category uses the reference layout below.
 const DRINK_CATEGORIES = new Set(["hot-coffee", "cold-beverages"]);
 
-const DISCLAIMER = "All nutritional information shown is based on a 100 g / 100 mL serving. Actual values may change and can vary slightly from what is shown. We can't guarantee the real-time accuracy of these figures.";
+// Wording from Lorella (21 Dec 2026). Earlier text: "All nutritional information shown is based on a 100 g / 100 mL serving.
+// Actual values may change and can vary slightly from what is shown. We can't guarantee the real-time accuracy of these figures."
+// Shortened 21 Dec 2026: the first sentence ("Nutritional information actual values may vary depending on
+// ingredients and preparation methods.") was removed at Lorella's request.
+const DISCLAIMER = "The figures shown are approximate and may differ slightly from the actual nutritional content.";
+// Nutritional Value, calories first and then macros. Lorella asked for these same figures on every dish (22 Dec 2026).
+// To give a dish its own figures, add nutritionInfo: { calories, protein, fat, carbs } to it in the menu data.
+// The older one-figure values (details.nutrition, e.g. "Protein 34 g") are still in the menu data but are not shown.
+const SHARED_NUTRITION = { calories: "172.08 kcal", protein: "4.54 g", fat: "9.56 g", carbs: "25.09 g" };
+const nutritionValue = (item) => {
+  const n = item.nutritionInfo || SHARED_NUTRITION;
+  return html`Calories: ${n.calories}<br />Macros: Protein ${n.protein}, Fat ${n.fat}, Carbs ${n.carbs}`;
+};
 
 export function render({ params, menu }) {
   const item = menu.byId.get(params.id);
   if (!item) return renderNotFound();
-  return DRINK_CATEGORIES.has(item.categoryId) ? drinkPage(item) : foodPage(item);
+  // Drinks use the same page as food since 21 Dec 2026, so every item shows the same six-row table.
+  // The older drink layout is kept below; swap foodPage for drinkPage on drinks to bring it back.
+  return foodPage(item);
 }
 
 /* ---------- Drinks: unchanged layout ---------- */
@@ -29,13 +44,10 @@ function drinkPage(item) {
       ${circleBtn("back", icons.back(20), "Back", "cbtn--float")}
     </div>
     <section class="pd__body">
-      <div class="pd__chips">${itemMark(item, "lg")}<span class="chip chip--blush">Serves ${item.serves}</span>${item.badge ? html`<span class="chip chip--butter${item.badge === "Bestseller" ? " shine" : ""}">${item.badge}</span>` : ""}</div>
-      <h1 class="pd__t">${item.name}</h1>
+      <div class="pd__chips">${itemMark(item, "lg")}<span class="chip chip--blush">${item.serves > 1 ? icons.people(12) : icons.person(12)}Serves ${item.serves}</span>${item.badge ? html`<span class="chip chip--butter${item.badge === "Bestseller" ? " shine" : ""}">${item.badge}</span>` : ""}</div>
+      <div class="pd__head"><h1 class="pd__t">${item.name}</h1><p class="pd__p">${money(item.price)}</p></div>
       ${item.longDescription ? html`<p class="pd__d">${item.longDescription}</p>` : ""}
-      <div class="pd__buy">
-        <p class="pd__p">${money(item.price)}</p>
-        ${addControl(item, { size: "lg" })}
-      </div>
+      ${config.viewOnly ? "" : html`<div class="pd__buy">${addControl(item, { size: "lg" })}</div>`}
     </section>
     ${rows.length ? html`<dl class="pd__facts">${rows.map(([k, v]) => html`<div class="pd__row"><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ""}
   </main>`);
@@ -54,9 +66,18 @@ function foodPage(item) {
     ["Temperature", item.details?.temperature],
     ["Allergens", item.details?.allergens],
     ["Dietary Preference", diet],
-    ["Nutritional Value", item.details?.nutrition && `Macros: ${item.details.nutrition}`],
-    ["Disclaimer", item.details?.nutrition && DISCLAIMER],
-  ].filter(([, v]) => v);
+    ["Nutritional Value", nutritionValue(item)],
+    ["Disclaimer", DISCLAIMER],
+  ].map(([k, v]) => [k, v || ""]); // every dish shows all six headings; a value not given yet stays blank (21 Dec 2026)
+  const c = item.coffeeInfo; // Signature Coffee: the cafe's own coffee table replaces the six rows (21 Dec 2026)
+  const table = c
+    ? html`<dl class="pd__facts pd__facts--coffee" id="pd-facts-${item.id}">${[
+        ["Serving Size", c.servingSize], ["Temperature", c.temperature], ["Bean Type", c.beanType],
+        ["Brewing Method", c.brewingMethod], ["Flavour Notes", c.flavourNotes],
+      ].map(([k, v]) => html`<div class="pd__row"><dt>${k}</dt><dd>${v || ""}</dd></div>`)}<div class="pd__grp"><div class="pd__row pd__row--head"><dt>Structure</dt><dd></dd></div>${[
+        ["Acidity", c.structure?.acidity], ["Body", c.structure?.body], ["Sweetness", c.structure?.sweetness],
+      ].map(([k, v]) => html`<div class="pd__row pd__row--sub"><dt>${k}</dt><dd>${v || ""}</dd></div>`)}</div><div class="pd__row"><dt>Nutritional Value</dt><dd>${nutritionValue(item)}</dd></div><div class="pd__row"><dt>Allergens</dt><dd>${c.allergens || ""}</dd></div><div class="pd__row"><dt>Disclaimer</dt><dd>${DISCLAIMER}</dd></div></dl>`
+    : rows.length ? html`<dl class="pd__facts" id="pd-facts-${item.id}">${rows.map(([k, v]) => html`<div class="pd__row"><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : "";
   const serves = `Serves ${item.serves}`;
 
   const node = el(html`<main class="screen pd pd--food">
@@ -69,15 +90,12 @@ function foodPage(item) {
       <img class="${item.imageFit === "contain" ? "is-contain" : ""}" src="${item.image}" alt="${item.name}" fetchpriority="high" />
     </div>
     <section class="pd__body">
-      <div class="pd__chips">${itemMark(item, "md")}<span class="pd__serves">${serves}</span>${item.badge ? html`<span class="chip chip--butter${item.badge === "Bestseller" ? " shine" : ""}">${item.badge}</span>` : ""}</div>
-      <h1 class="pd__t">${item.name}</h1>
+      <div class="pd__chips">${itemMark(item, "md")}<span class="pd__serves">${item.serves > 1 ? icons.people(12) : icons.person(12)}${serves}</span>${item.badge ? html`<span class="chip chip--butter${item.badge === "Bestseller" ? " shine" : ""}">${item.badge}</span>` : ""}</div>
+      <div class="pd__head"><h1 class="pd__t">${item.name}</h1><p class="pd__p">${money(item.price)}</p></div>
       ${item.longDescription ? html`<p class="pd__d">${item.longDescription}</p>` : ""}
-      <div class="pd__buy">
-        <p class="pd__p">${money(item.price)}</p>
-        ${addControl(item, { size: "lg" })}
-      </div>
+      ${config.viewOnly ? "" : html`<div class="pd__buy">${addControl(item, { size: "lg" })}</div>`}
     </section>
-    ${rows.length ? html`<dl class="pd__facts" id="pd-facts-${item.id}">${rows.map(([k, v]) => html`<div class="pd__row"><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ""}
+    ${table}
   </main>`);
 
   // Top bar: fades in over the last 70px before the photo leaves the screen.

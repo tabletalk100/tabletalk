@@ -41,11 +41,15 @@ export function navigate(path, { replace = false } = {}) {
 const STACK_KEY = "tt.stack";
 const readStack = () => { try { return JSON.parse(sessionStorage.getItem(STACK_KEY)) || []; } catch { return []; } };
 const writeStack = (s) => { try { sessionStorage.setItem(STACK_KEY, JSON.stringify(s.slice(-40))); } catch { /* ignore */ } };
+let wentBack = false;
+/** True when the screen being shown was reached by going back (Back button or browser back). */
+export const arrivedByBack = () => wentBack;
 function track() {
   const cur = location.hash || "#/";
   const s = readStack();
+  wentBack = false;
   if (s[s.length - 1] === cur) return;
-  if (s[s.length - 2] === cur) s.pop(); else s.push(cur);
+  if (s[s.length - 2] === cur) { s.pop(); wentBack = true; } else s.push(cur);
   writeStack(s);
 }
 export const canGoBack = () => readStack().length > 1;

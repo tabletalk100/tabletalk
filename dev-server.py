@@ -5,10 +5,17 @@ cache, so edits to JS, CSS and images show up on a normal reload. Development on
     python3 dev-server.py 5173 --lan    # also phones on the same Wi-Fi (http://<this-mac's-ip>:5173)
 """
 import http.server
+import json
 import os
 import re
 import socket
 import sys
+import threading
+import time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+FEEDBACK = os.path.join(ROOT, "_feedback")  # guests' comments: never served as a file, never deployed
+feedback_lock = threading.Lock()
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
@@ -17,9 +24,42 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         super().end_headers()
 
+    # Guest feedback sent from the menu while it runs on this server; the console's Feedback page reads it.
+    def do_POST(self):
+        def answer(status, body):
+            raw = json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        self.close_connection = True
+        size = int(self.headers.get("Content-Length") or 0) if (self.headers.get("Content-Length") or "0").isdigit() else 0
+        if self.path != "/api/feedback" or self.headers.get("Origin") != f"http://{self.headers.get('Host')}":
+            return answer(404, {"error": "Not found"})
+        if not 0 < size <= 8000:
+            return answer(413, {"error": "Too long"})
+        try:
+            b = json.loads(self.rfile.read(size))
+            if b["mood"] not in ("bad", "okay", "good", "great"):
+                raise ValueError
+            entry = {"at": int(time.time() * 1000), "table": str(b.get("table") or "")[:8], "mood": b["mood"],
+                     "reasons": [r for r in ("food", "beverage", "service", "ambience") if r in (b.get("reasons") or [])],
+                     "comment": str(b.get("comment") or "")[:500]}
+        except (ValueError, KeyError, TypeError):
+            return answer(422, {"error": "Not valid feedback"})
+        with feedback_lock:
+            os.makedirs(FEEDBACK, exist_ok=True)
+            with open(os.path.join(FEEDBACK, "feedback.jsonl"), "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return answer(200, {"ok": True})
+
     # iOS Safari only plays <video> from servers that answer byte-range requests,
     # so serve a single "Range: bytes=a-b" with 206 Partial Content.
     def send_head(self):
+        if os.path.realpath(self.translate_path(self.path)).lower().startswith(os.path.realpath(FEEDBACK).lower()):
+            self.send_error(404)
+            return None
         rng = self.headers.get("Range")
         m = re.fullmatch(r"bytes=(\d*)-(\d*)", rng.strip()) if rng else None
         path = self.translate_path(self.path)

@@ -6,13 +6,14 @@ import { navigate } from "../router.js";
 import { renderNotFound } from "./entry.js";
 
 // Hero banner. `.chero__m` is the media layer that drifts at half scroll speed (parallax);
-// `.chero__s` is the sharp art and `.chero__b` a pre-blurred copy under it, so the blur is a
-// cheap crossfade instead of an animated filter. The sticky `.cbar` mirrors the same layer.
+// `.chero__s` is the sharp art, `.chero__b` a softly blurred copy under it and `.chero__w` a wash of
+// its colours under that, so the blur is a cheap crossfade instead of an animated filter. The sticky `.cbar` mirrors the same layer.
 function hero(cat) {
   if (cat.hero && cat.heroHasTitle) {
-    return html`<header class="chero chero--photo ${cat.id === "sandwiches" ? "chero--trim" : ""} ${cat.heroArc ? "chero--arc" : ""} ${cat.heroDome ? "chero--dome" : ""} ${cat.heroAspect ? "chero--fixed" : ""}" ${cat.heroAspect ? html`style="aspect-ratio: ${cat.heroAspect}"` : ""}>
+    return html`<header class="chero chero--photo ${cat.id === "sandwiches" && !cat.heroUploaded ? "chero--trim" : ""} ${cat.heroArc ? "chero--arc" : ""} ${cat.heroDome ? "chero--dome" : ""} ${cat.heroAspect ? "chero--fixed" : ""}" ${cat.heroAspect ? html`style="aspect-ratio: ${cat.heroAspect}"` : ""}>
       <div class="chero__m" data-hero-m>
-        <img class="chero__b" src="${cat.hero}" alt="" aria-hidden="true" />
+        <img class="chero__w" src="${cat.hero}" alt="" aria-hidden="true" />
+        <img class="chero__b chero__b--mid" src="${cat.hero}" alt="" aria-hidden="true" />
         <img class="chero__s" src="${cat.hero}" alt="" fetchpriority="high" />
       </div>
       <h1 class="sr-only">${cat.name}</h1>
@@ -77,14 +78,16 @@ function collapseHero(node) {
     const s = Math.max(0, scrollY - top);
     const p = Math.min(1, s / span);
     const k = still.matches ? 0 : 0.5;            // parallax rate: banner moves up at half speed
-    const t = Math.min(1, Math.max(0, (p - 0.55) / 0.45)); // bar title arrives over the last stretch
+    const t = Math.min(1, Math.max(0, (p - 0.6) / 0.35)); // bar title arrives over the last stretch
     const st = node.style;
     st.setProperty("--p", p.toFixed(4));
     st.setProperty("--py", `${(k * Math.min(s, H)).toFixed(2)}px`);
     st.setProperty("--cy", `${(-(1 - k) * Math.min(s, span)).toFixed(2)}px`);
-    // Sharp art fades out a little ahead of the shrink, so its edges never read as a seam.
-    st.setProperty("--fade", Math.min(1, p * 1.5).toFixed(4));
-    st.setProperty("--sc", still.matches ? "1" : (1 - 0.07 * p * p).toFixed(4));
+    // Same stages as the melt* keyframes in screens.css: sharp -> soft -> wash, then the bar holds the wash.
+    const stage = (from, to) => Math.min(1, Math.max(0, (p - from) / (to - from))).toFixed(4);
+    st.setProperty("--fade", stage(0.38, 0.6));
+    st.setProperty("--fade2", stage(0.6, 0.9));
+    st.setProperty("--bar", stage(0.6, 0.78));
     st.setProperty("--t", t.toFixed(4));
     bar.classList.toggle("is-solid", p >= 1);
   };
@@ -105,7 +108,7 @@ function collapseHero(node) {
   return stop;
 }
 
-export function render({ params, menu, state }) {
+export function render({ params, menu, state, isBack }) {
   const cat = menu.categories.find((c) => c.id === params.id);
   if (!cat) return renderNotFound();
   if (cat.backSoon) { queueMicrotask(() => navigate("/", { replace: true })); return { el: document.createElement("main") }; } // not live yet
@@ -120,6 +123,16 @@ export function render({ params, menu, state }) {
   let filter = state.vegMode ? "veg" : null; // null | "veg" | "nonveg" | "egg"
   const subs = (cat.subcategories || []).filter((sc) => sc.showEmpty || all.some((i) => subOf.get(i.id) === sc.id));
   let sub = null; // null = All Items
+  // Coming Back from a dish reopens the tab and filter that were showing (e.g. Signature Coffee), not All Items.
+  // Arriving fresh (from Home or the Menu sheet) always starts on All Items. (22 Dec 2026)
+  const memKey = `tt.cat.${cat.id}`;
+  if (isBack) {
+    try {
+      const m = JSON.parse(sessionStorage.getItem(memKey) || "null");
+      if (m && (m.sub === null || subs.some((sc) => sc.id === m.sub))) { sub = m.sub; filter = m.filter ?? filter; }
+    } catch { /* ignore */ }
+  }
+  const remember = () => { try { sessionStorage.setItem(memKey, JSON.stringify({ sub, filter })); } catch { /* ignore */ } };
 
   const node = el(html`<main class="screen cat ${cat.noHero ? "cat--plain" : ""} ${cat.smallVegMark ? "cat--smallvm" : ""} ${cat.compactFilter ? "cat--compact" : ""} ${cat.tightTabs ? "cat--tighttabs" : ""}">
     ${topBar(cat)}
@@ -151,17 +164,21 @@ export function render({ params, menu, state }) {
       : filter
         ? String(emptyState(`No ${{ veg: "veg", nonveg: "non-veg", egg: "egg" }[filter]} ${label} yet`, "Clear the filter to see everything in this section.", html`<button class="btn btn--ghost btn--sm" data-clear>Clear filter</button>`))
         : String(emptyState(`No ${label} on the menu yet`, "Dishes will appear here as soon as the cafe adds them."));
-    grid.querySelector("[data-clear]")?.addEventListener("click", () => { filter = null; paint(); });
+    grid.querySelector("[data-clear]")?.addEventListener("click", () => { filter = null; paint(); remember(); });
   };
   node.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
     sub = b.dataset.sub || null;
-    paint();
+    paint(); remember();
   }));
   node.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
     filter = filter === b.dataset.filter ? null : b.dataset.filter;
-    paint();
+    paint(); remember();
   }));
-  paint();
+  paint(); remember();
+  if (sub) requestAnimationFrame(() => { // bring the reopened tab into view in the tab strip
+    const t = node.querySelector(`[data-sub="${sub}"]`), rail = t?.parentElement;
+    if (t && rail) rail.scrollLeft = t.offsetLeft - (rail.clientWidth - t.offsetWidth) / 2;
+  });
 
   const menuBtn = node.querySelector("[data-menu]");
   menuBtn.addEventListener("click", () => {

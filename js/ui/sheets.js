@@ -38,7 +38,7 @@ export function openCustomization(item, groups = []) {
         <div class="cz__info">
           ${config.dishPages ? html`<a class="cz__more" href="#/i/${item.id}" data-sheet-close>View details${icons.chevronRight(12)}</a>` : ""}
           <p class="cz__name">${item.name}</p>
-          ${size ? html`<p class="cz__size">${size}</p>` : ""}
+          ${size ? html`<p class="cz__size">${item.serves > 1 ? icons.people(12) : icons.person(12)}${size}</p>` : ""}
         </div>
       </div>
       ${shown.length
@@ -77,5 +77,45 @@ export function openTableSheet() {
         navigate("/login", { replace: true });
       });
     },
+  });
+}
+
+/** "About" sheet behind the ⋮ button on Home: the restaurant's address, timings and licence details.
+ *  All seven rows always show; the phone number can be tapped to call; a value that isn't known yet shows the design's placeholder in grey. */
+// Small line icons for the About rows (drawn here, 21 Dec 2026): pin, clock, building, shopfront, receipt, shield.
+const aboutIcon = (d) => raw(`<svg class="about__ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`);
+const ABOUT_ICONS = {
+  address: aboutIcon('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
+  phone: aboutIcon('<path d="M6.6 3.5h2.6l1.3 4.2-2 1.3a11 11 0 0 0 6.5 6.5l1.3-2 4.2 1.3v2.6a2 2 0 0 1-2 2A16.6 16.6 0 0 1 4.6 5.5a2 2 0 0 1 2-2z"/>'),
+  timings: aboutIcon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  legal: aboutIcon('<path d="M4 20.5h16M5.5 20.5V9.5L12 5l6.5 4.5v11M9 20.5v-6h6v6"/><path d="M9.5 10.5h5"/>'),
+  brand: aboutIcon('<path d="M4.5 9.5 6 4.5h12l1.5 5"/><path d="M4.5 9.5c0 1.4 1.1 2.5 2.5 2.5s2.5-1.1 2.5-2.5c0 1.4 1.1 2.5 2.5 2.5s2.5-1.1 2.5-2.5c0 1.4 1.1 2.5 2.5 2.5s2.5-1.1 2.5-2.5"/><path d="M5.5 12v8.5h13V12M10 20.5v-4.5h4v4.5"/>'),
+  gst: aboutIcon('<path d="M6.5 3.5h11v17l-2.75-1.6-2.75 1.6-2.75-1.6-2.75 1.6z"/><path d="M9.5 9h5M9.5 12.5h5M9.5 16h3"/>'),
+  fssai: aboutIcon('<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'),
+};
+
+export function openAboutSheet(restaurant) {
+  if (document.querySelector(".sheet--about:not(.is-leaving)")) return;   // already open (double tap)
+  const a = restaurant?.about || {};
+  const rows = [
+    ["Address", a.address, "[ADDRESS]", "address"],
+    ["Timings", a.timings, "[TIMINGS]", "timings"],
+    ["Phone", a.phone, "[PHONE]", "phone"],
+    ["Legal Name", a.legalName, "[LEGAL NAME]", "legal"],
+    ["Brand Name", a.brandName, "[BRAND NAME]", "brand"],
+    ["GST Number", a.gstNumber, "[GST NUMBER]", "gst"],
+    ["FSSAI Lic. No.", a.fssaiNumber, "[FSSAI NUMBER]", "fssai"],
+  ];
+  openSheet({
+    label: "About",
+    variant: "sheet--about",
+    content: String(html`
+      <div class="about__head sheet__head"><h2 class="about__t">About</h2></div>
+      <dl class="about__list">
+        ${rows.map(([k, v, ph, ic]) => {
+          const has = v && String(v).trim();
+          return html`<div class="about__row"><dt>${ABOUT_ICONS[ic]}<span>${k}</span></dt><dd class="${has ? "" : "is-ph"}">${!has ? ph : ic === "phone" ? html`<a class="about__tel" href="tel:+91${String(v).replace(/\D/g, "").slice(-10)}">${v}</a>` : v}</dd></div>`;
+        })}
+      </dl>`),
   });
 }

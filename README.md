@@ -67,3 +67,10 @@ No screen changes are needed. The mock tax line (5% GST) and order-status timing
 - Designed to match but **not in Figma** (need design sign-off): OTP, name step, ADD button / quantity stepper on cards, order bar, order-placed confirmation, tracking, order history, table sheet, no-table screen and generated banners for categories without a designed one.
 - Dish names, descriptions and prices in `menu-data.js` are placeholders.
 - Voice ordering was removed at the client's request.
+
+## Menu console
+
+`python3 console/server.py`, then open http://localhost:5180/console/ (this computer only, no login, so never put it online as is).
+It saves to `js/services/mock/menu-edits.js`, which `menu.js` lays over `menu-data.js`; photos go to `assets/img/uploads/` and
+earlier versions to `_menu-history/`. A value changed in the console wins over the same value in `menu-data.js`.
+Guest feedback sent on the local servers is kept in `_feedback/`. Leave `console/`, `_menu-history/` and `_feedback/` out of deploys.

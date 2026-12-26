@@ -1,6 +1,10 @@
-# Christmas home banner — latest version (v19, saved 2026-12-24)
+# Christmas home banner — latest version (v20, saved 2026-12-26)
 
-v19 is the most recent Christmas banner: navy night sky, silver "Merry Christmas", Santa's sleigh pulled by a
+v20 is the most recent: red, Santa's sleigh flies past, then gold "Merry Christmas" writes itself (22 s loop, 720 x 622,
+the user's santa-loop-gold-HQ video, unchanged). Poster = its first frame. To restore, follow the steps below with v20
+in place of v19 and .hero__vid background #7a0008.
+
+v19 is the one before it: navy night sky, silver "Merry Christmas", Santa's sleigh pulled by a
 walking reindeer (7.7 s loop, 1170 px wide). The scene is moved down 108 px from the user's original so the search
 bar doesn't cover the lettering.
 

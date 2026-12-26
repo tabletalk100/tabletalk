@@ -3,6 +3,7 @@ import { productCard, sectionHead, rail, emptyState } from "../ui/components.js"
 import { searchBar, timeSlotOf, msToNextSlot } from "./home.js";
 import { getState } from "../store.js";
 import { replaceSilently } from "../router.js";
+import { readyPhotos } from "../lib/photos.js";
 
 const norm = (s) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -30,7 +31,7 @@ export function searchItems(menu, q, vegOnly) {
     .map((x) => x.i);
 }
 
-export function render({ menu, query, state }) {
+export function render({ menu, query, state, isBack }) {
   const hint = menu.restaurant.searchHints[1] || menu.restaurant.searchHints[0];
   const node = el(html`<main class="screen search">
     <div class="search__bar">
@@ -72,8 +73,11 @@ export function render({ menu, query, state }) {
         </div>`);
   };
 
+  const draw = () => { paint(); readyPhotos(body); };
+  body.addEventListener("touchmove", () => { if (document.activeElement === input) input.blur(); }, { passive: true }); // scrolling puts the keyboard away
+
   let t;
-  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(paint, 120); });
+  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(draw, 120); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } });
   paint();
 
@@ -92,7 +96,7 @@ export function render({ menu, query, state }) {
 
   return {
     el: node,
-    afterMount: () => { input.focus({ preventScroll: true }); const v = input.value; input.setSelectionRange(v.length, v.length); },
+    afterMount: () => { if (isBack) return; input.focus({ preventScroll: true }); const v = input.value; input.setSelectionRange(v.length, v.length); },
     onVegChange(on) {
       const b = node.querySelector(".vegtog");
       b.classList.toggle("is-on", on); b.setAttribute("aria-checked", String(on));

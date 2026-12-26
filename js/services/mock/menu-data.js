@@ -43,7 +43,9 @@ export const restaurant = {
   //   heroes: [1, 2, 3, 4, 5].map((n) => `assets/img/hero/home-${n}-v2.jpg`),
   // 24 Dec 2026: red sleigh banner (v17). The blue Santa one is v11 with poster v10, still on disk.
   // 24 Dec 2026, later: navy Santa and reindeer banner (v19, scene moved down 108 px so the search bar clears the lettering).
-  // 25 Dec 2026: back to the "Made Fresh Everyday" photos.
+  // 25 Dec 2026: back to the "Made Fresh Everyday" photos (the line above brings them back).
+  // 26 Dec 2026: red Santa sleigh with gold "Merry Christmas" (v20, the latest Christmas banner) for a few hours, then the photos again.
+  // To bring v20 back: heroes: [{ video: "assets/video/home-xmas-v20.mp4", poster: "assets/img/hero/home-xmas-poster-v20.jpg" }],
   heroes: [1, 2, 3, 4, 5].map((n) => `assets/img/hero/home-${n}-v2.jpg`),
   // Shown instead of heroes when the link has &banner=classic (22 Dec 2026).
   heroesClassic: [1, 2, 3, 4, 5].map((n) => `assets/img/hero/home-${n}-v2.jpg`),
@@ -78,6 +80,17 @@ export const restaurant = {
             "ds-04", "ds-05", "ds-01", "bl-04", "bl-03", "hc-03", "sc-01"] },
       ] },
     { id: "promo", type: "promo", promoId: "padel" },
+    // Strawberry strip (26 Dec 2026). Names, prices, marks and words come from the user's own file. To switch it off, add hidden: true.
+    { id: "strawberry", type: "strip", title: "Strawberry Special", subtitle: "Sweet strawberry treats", icon: "assets/img/berry/berry-pair.png",
+      dishes: [
+        { id: "pancake", name: "Strawberry Pancake", price: 450, serves: 1, mark: "egg", image: "assets/img/berry/berry-pancake.jpg", description: "Fluffy pancakes with strawberry sauce" },
+        { id: "french-toast", name: "Strawberry French Toast", price: 460, serves: 1, mark: "egg", image: "assets/img/berry/berry-french-toast.jpg", description: "Thick toast with strawberry cream" },
+        { id: "waffle", name: "Strawberry Waffle", price: 470, serves: 1, mark: "egg", image: "assets/img/berry/berry-waffle.jpg", description: "Waffle with berries and ice cream" },
+        { id: "croissant", name: "Strawberry Croissant", price: 380, serves: 1, mark: "egg", image: "assets/img/berry/berry-croissant.jpg", description: "Striped croissant with cream and berries" },
+        { id: "flamingo", name: "Strawberry Flamingo", price: 490, serves: 1, mark: "egg", image: "assets/img/berry/berry-flamingo.jpg", description: "Flamingo dessert on a crunchy base" },
+        { id: "cinderella", name: "Strawberry Cinderella", price: 490, serves: 1, mark: "egg", image: "assets/img/berry/berry-cinderella.jpg", description: "A chocolate slipper with fresh strawberries" },
+        { id: "matcha", name: "Strawberry Matcha", price: 420, serves: 1, mark: "veg", image: "assets/img/berry/berry-matcha.jpg", description: "Iced matcha, milk and strawberry in layers" },
+      ] },
     { id: "bestsellers", title: "Bestsellers", subtitle: "What everyone keeps ordering", badge: "Bestseller", style: "flourish", icon: "assets/img/sec/bestsellers-hand-anim.png", bg: "cream-deep", animated: true, compactCards: true, viewAll: true },
     // Chef's Special lists every dish with badge "Chef's Special"; 5 more added 22 Dec 2026 (pz-03, rb-09, bg-02, st-10, ds-04).
     { id: "chefs-special", title: "Chef’s Special", subtitle: "Hand-picked by our kitchen", badge: "Chef's Special", style: "flourish", icon: "assets/img/sec/chefs-special.png", bg: "cream-deep", animated: true, compactCards: true, viewAll: true },
@@ -95,7 +108,7 @@ export const categories = [
       // Pasta: chicken add-on removed at the cafe's request (15 Dec 2026).
       { id: "pasta", name: "Pasta", image: "assets/img/sub/pasta.jpg", addOns: [
         { id: "veg", name: "Veg", price: 0, veg: true, icon: "veggies" }] }] },
-  { id: "rice-bowls", compactFilter: true, name: "Rice Bowls", icon: "assets/img/cat/rice-bowls.jpg", tagline: "A bowlful of comfort", hero: "assets/img/hero/cat-rice-bowls.jpg", heroHasTitle: true, heroDome: true, footer: "assets/img/banner/footer-rice-bowls.jpg" },
+  { id: "rice-bowls", compactFilter: true, name: "Rice Bowls", icon: "assets/img/cat/rice-bowls.jpg", tagline: "A bowlful of comfort", hero: "assets/img/hero/cat-rice-bowls-beige-v2.jpg", heroHasTitle: true, heroDome: true, footer: "assets/img/banner/footer-rice-bowls.jpg" },
   // Same banner and tab layout as Coffee (the cafe's request).
   // The Cold Pressed Juice icon is a drawn placeholder until the cafe sends a photo.
   { id: "cold-beverages", name: "Cold Beverages", icon: "assets/img/cat/cold-beverages.jpg", tagline: "Chilled and shaken", hero: "assets/img/hero/cat-coffee-v2.jpg", heroHasTitle: true, heroDome: true, heroAspect: "900 / 579", vegFilter: false, tightTabs: true, smallVegMark: true, footer: "assets/img/banner/footer-cold-beverages.jpg",

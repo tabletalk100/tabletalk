@@ -1,12 +1,13 @@
 import { config } from "./config.js";
 import "./lib/no-zoom.js";
 import "./lib/no-copy.js";
-import { route, fallback, start, parse, navigate, back, arrivedByBack } from "./router.js";
+import { route, fallback, start, parse, navigate, back, arrivedByBack, takeOwnBack } from "./router.js";
 import { getState, setState, subscribe, addOne, removeOne, cartQty, cartCount } from "./store.js";
-import { loadMenu, setAuthToken } from "./services/index.js";
+import { loadMenu, peekMenu, setAuthToken } from "./services/index.js";
 import { qsa } from "./lib/dom.js";
 import { addInner, errorState } from "./ui/components.js";
-import { toast } from "./ui/overlays.js";
+import { toast, closeAllSheets } from "./ui/overlays.js";
+import { readyPhotos, fetchAhead } from "./lib/photos.js";
 import { renderCartBar } from "./ui/cartbar.js";
 import { openCustomization, openTableSheet, openAboutSheet } from "./ui/sheets.js";
 
@@ -33,6 +34,7 @@ const app = document.getElementById("app");
       if (p.get("banner") === "classic") sessionStorage.setItem("tt.banner", "classic");
       else sessionStorage.removeItem("tt.banner");
     } catch { /* storage blocked: the seasonal banner shows */ }
+    try { sessionStorage.removeItem("tt.place"); } catch { /* ignore */ } // a new scan starts at the top
     // Every scan starts a fresh visit at the login page: drop any earlier sign-in on this phone,
     // the same as "Sign out" (session, pending OTP, cart and this visit's orders).
     // A refresh or reopen without scanning keeps the customer signed in.
@@ -64,6 +66,13 @@ fallback(entry.renderNotFound);
 let current = null;      // { destroy }
 let renderToken = 0;
 const scrollMemory = new Map();
+const railMemory = new Map(); // how far each sideways row was swiped, so Back finds them there too
+const RAILS = ".cats, .rail, .bs-row, .subtabs";
+const PLACE = "tt.place";
+try { history.scrollRestoration = "manual"; } catch { /* old browser */ } // the app puts the scroll back itself
+// iPhones drop background tabs and reload them later: remember the spot, so the guest returns to it.
+addEventListener("pagehide", () => { try { sessionStorage.setItem(PLACE, JSON.stringify([app.dataset.key, window.scrollY])); } catch { /* ignore */ } });
+let place = (() => { try { const p = JSON.parse(sessionStorage.getItem(PLACE)); sessionStorage.removeItem(PLACE); return p; } catch { return null; } })();
 
 async function render({ keepScroll = false } = {}) {
   const r = parse();
@@ -76,8 +85,13 @@ async function render({ keepScroll = false } = {}) {
   if (!config.dishPages && r.meta.dish) return navigate("/", { replace: true }); // dish pages are switched off
   if (r.meta.auth && config.loginRequired && !state.session) return navigate(`/login?next=${encodeURIComponent(r.path)}`, { replace: true });
 
+  const isBack = arrivedByBack(), ownBack = takeOwnBack();
+  if (!keepScroll) closeAllSheets();
   const prevKey = app.dataset.key;
-  if (prevKey) scrollMemory.set(prevKey, window.scrollY);
+  if (prevKey) {
+    scrollMemory.set(prevKey, window.scrollY);
+    railMemory.set(prevKey, qsa(RAILS, app).map((r) => r.scrollLeft));
+  }
   const key = location.hash || "#/";
 
   let menu = null;
@@ -97,10 +111,13 @@ async function render({ keepScroll = false } = {}) {
 
   current?.destroy?.();
   current = null;
-  const ctx = { params: r.params, query: r.query, menu, state, isBack: arrivedByBack(), rerender: () => render({ keepScroll: true }) }; // isBack: arrived by Back (category pages reopen their last tab)
+  const ctx = { params: r.params, query: r.query, menu, state, isBack, rerender: () => render({ keepScroll: true }) }; // isBack: arrived by Back (category pages reopen their last tab)
   try {
     const out = await r.handler(ctx);
     if (token !== renderToken) { out?.destroy?.(); return; }
+    // Forward slides in from the right, our Back button from the left; an edge swipe or a refresh in place just shows.
+    out.el.classList.add(keepScroll || (isBack && !ownBack) ? "screen--still" : ownBack ? "screen--back" : prevKey ? "screen--fwd" : "screen--still");
+    readyPhotos(out.el);
     app.replaceChildren(out.el);
     current = out;
   } catch (err) {
@@ -111,11 +128,26 @@ async function render({ keepScroll = false } = {}) {
   app.dataset.cartbar = r.meta.cartbar ? "1" : "";
   renderCartBar({ visible: !!r.meta.cartbar, menu });
 
-  const y = keepScroll ? scrollMemory.get(key) ?? window.scrollY : (scrollMemory.has(key) && arrivedByBack() ? scrollMemory.get(key) : 0);
+  const y = keepScroll ? scrollMemory.get(key) ?? window.scrollY : (scrollMemory.has(key) && isBack ? scrollMemory.get(key) : place?.[0] === key ? place[1] : 0);
+  if (!r.path.startsWith("/r/")) place = null;
+  if (keepScroll || isBack) {
+    const was = railMemory.get(key);
+    if (was) qsa(RAILS, app).forEach((el, i) => { if (was[i]) el.scrollLeft = was[i]; });
+  }
   window.scrollTo(0, y);
   current?.afterMount?.();
-  if (!r.path.startsWith("/r/")) splashReady(); // the QR landing only loads and moves on, so the splash stays over it
+  if (!r.path.startsWith("/r/")) settled().then(splashReady); // the QR landing only loads and moves on, so the splash stays over it
   if (!keepScroll) document.title = pageTitle(menu);
+}
+/** First visit only: the opening animation waits (1.5 s at most) for the fonts and the top photo, so nothing pops in after it. */
+let firstLook = null;
+function settled() {
+  if (firstLook) return firstLook;
+  const photo = app.querySelector(".hero__img, .chero__s, .pd__media img");
+  const css = document.getElementById("fonts-css");
+  const fonts = new Promise((ok) => { if (!css || css.media === "all") ok(); else { css.addEventListener("load", ok); css.addEventListener("error", ok); } })
+    .then(() => document.fonts?.ready);
+  return (firstLook = Promise.race([Promise.all([fonts, photo?.decode?.().catch(() => {})]), new Promise((ok) => setTimeout(ok, 1500))]));
 }
 /** Lets the opening animation (js/tabletalk-splash.js) open onto the page. */
 const splashReady = () => window.TableTalkSplash?.ready();
@@ -138,6 +170,34 @@ subscribe((s, prev) => {
     }).catch(() => {});
   }
   if (s.session?.token !== prev.session?.token) setAuthToken(s.session?.token);
+});
+
+/* ---------- Head starts ---------- */
+// The finger touches down about 0.1 s before the tap counts: use it to fetch the next page's photos.
+// (Safari also only shows pressed states on pages that listen for touchstart.)
+document.addEventListener("touchstart", (e) => {
+  const id = e.target.closest?.('a[href^="#/c/"], [data-to]')?.matches("a")
+    ? e.target.closest("a").getAttribute("href").slice(4) : e.target.closest?.("[data-to]")?.dataset.to;
+  if (!id || id.startsWith("/")) return;
+  peekMenu(getState().restaurantId)?.then((m) => {
+    const c = m.categories.find((x) => x.id === id);
+    if (c) fetchAhead([c.hero, ...m.items.filter((i) => i.categoryId === id).slice(0, 4).map((i) => i.image)], { now: true });
+  }).catch(() => {});
+}, { passive: true });
+// Once the first page has settled, quietly fetch the category banners one by one.
+setTimeout(() => {
+  if (navigator.connection?.saveData) return;
+  peekMenu(getState().restaurantId)?.then((m) => fetchAhead([...new Set(m.categories.filter((c) => !c.backSoon && !c.noHero).map((c) => c.hero))])).catch(() => {});
+}, 5000);
+// iPhones open the keyboard only during the tap itself, before Search is on screen: hold it open with a stand-in box.
+document.addEventListener("click", (e) => {
+  if (!e.target.closest('a[href="#/search"]') || !matchMedia("(pointer: coarse)").matches) return;
+  const box = document.createElement("input");
+  box.setAttribute("aria-hidden", "true"); box.tabIndex = -1;
+  box.style.cssText = `position:absolute;top:${window.scrollY + 60}px;left:20px;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px`;
+  document.body.append(box);
+  box.focus({ preventScroll: true });
+  setTimeout(() => box.remove(), 1000);
 });
 
 /* ---------- Delegated actions ---------- */

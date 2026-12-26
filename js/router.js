@@ -44,6 +44,9 @@ const writeStack = (s) => { try { sessionStorage.setItem(STACK_KEY, JSON.stringi
 let wentBack = false;
 /** True when the screen being shown was reached by going back (Back button or browser back). */
 export const arrivedByBack = () => wentBack;
+/** True once when that was our own Back button. An edge swipe is animated by Safari itself, so it gets no second animation. */
+let ownBack = false;
+export const takeOwnBack = () => { const v = ownBack; ownBack = false; return v; };
 function track() {
   const cur = location.hash || "#/";
   const s = readStack();
@@ -64,7 +67,7 @@ export function replaceSilently(path) {
 
 /** Go back within the app, or to a sensible parent when there is no in-app history. */
 export function back(fallbackPath = "/") {
-  if (canGoBack()) history.back();
+  if (canGoBack()) { ownBack = true; history.back(); }
   else navigate(fallbackPath, { replace: true });
 }
 

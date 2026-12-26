@@ -66,7 +66,10 @@
 .pcard { position: relative; min-width: 0; }
 .pcard__media { position: relative; aspect-ratio: 1; border-radius: var(--r-lg); overflow: hidden; background: #f3ece4; }
 .pcard__link, .pcard__img { display: block; width: 100%; height: 100%; }
-.pcard__img { object-fit: cover; transition: transform .5s var(--ease-out); }
+.pcard__img { object-fit: cover; transition: transform .5s var(--ease-out), opacity .25s ease-out; }
+.pcard__img.is-loading { opacity: 0; } /* lib/photos.js: fades in when it arrives */
+.pcard__media { transition: transform .2s var(--ease-out); }
+.pcard__media:has(.pcard__link:active) { transform: scale(.97); } /* pressed */
 .pcard__img.is-contain { object-fit: contain; padding: 10%; background: #fff; }
 @media (hover: hover) { .pcard__link:hover .pcard__img { transform: scale(1.03); } }
 .ribbon {
@@ -230,12 +233,13 @@
 
 /* ============ Sheets ============ */
 .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet--onpage { position: absolute; bottom: auto; } /* top and height set in overlays.js (layOnPage) */
 .sheet__scrim { position: absolute; inset: 0; background: rgba(20,20,22,.55); animation: fade .22s ease-out; }
 .sheet__panel {
   position: relative; width: 100%; max-width: var(--app-max); max-height: calc(100dvh - 40px); overflow-y: auto;
   overscroll-behavior: contain; background: #fff; border-radius: 22px 22px 0 0;
   padding: 18px var(--gutter) calc(24px + var(--safe-b));
-  box-shadow: var(--shadow-sheet); animation: sheet-up .3s var(--ease-out); transition: transform .2s;
+  box-shadow: var(--shadow-sheet); animation: sheet-up .4s cubic-bezier(.32,.72,0,1); transition: transform .3s cubic-bezier(.32,.72,0,1); will-change: transform;
 }
 .sheet__panel:focus { outline: none; }
 .sheet__grip { width: 36px; height: 4px; border-radius: 2px; background: #e1e1e5; margin: -8px auto 10px; }
@@ -245,8 +249,9 @@
   background: #f1e3e5; color: var(--maroon);
 }
 .sheet__title { font-family: var(--font-serif); font-weight: 700; font-size: var(--fs-20); color: #333; margin: 2px 40px 14px 0; }
-.sheet.is-leaving .sheet__panel { animation: sheet-down .22s ease-in forwards; }
-.sheet.is-leaving .sheet__scrim { animation: fade .22s ease-in reverse forwards; }
+.sheet.is-leaving .sheet__panel { animation: sheet-down .24s cubic-bezier(.4,0,.8,.6) forwards; }
+.sheet.is-leaving .sheet__scrim { animation: scrim-out .24s ease-in forwards; }
+@keyframes scrim-out { to { opacity: 0; } }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes sheet-down { to { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }

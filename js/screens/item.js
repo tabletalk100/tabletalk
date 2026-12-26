@@ -101,12 +101,14 @@ function foodPage(item) {
   // Top bar: fades in over the last 70px before the photo leaves the screen.
   const bar = node.querySelector(".pdbar");
   const media = node.querySelector(".pd__media");
-  let raf = 0;
+  let raf = 0, shown = -1;
   const update = () => {
     raf = 0;
     const end = media.offsetHeight - bar.offsetHeight;
     const t = Math.min(1, Math.max(0, (scrollY - (end - 70)) / 70));
-    node.style.setProperty("--bar", t.toFixed(3));
+    if (t === shown) return;
+    shown = t;
+    bar.style.setProperty("--bar", t.toFixed(3));
     bar.setAttribute("aria-hidden", String(t < 0.5));
   };
   const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };

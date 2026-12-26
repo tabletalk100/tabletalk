@@ -1,5 +1,6 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: pan-x pan-y; } /* scroll only: no pinch or double-tap zoom */
+* { touch-action: pan-x pan-y; } /* same on every element, so quick double taps never zoom */
 html, body { margin: 0; padding: 0; }
 body {
   font-family: var(--font-ui);
@@ -26,7 +27,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   position: relative;
   max-width: var(--app-max);
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh; /* not dvh: that re-measures the page each time Safari's bars shrink mid-scroll */
   margin: 0 auto;
   background: var(--paper);
   overflow-x: clip;
@@ -35,8 +36,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .app { box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 30px 80px -30px rgba(74, 12, 23, .35); }
 }
 
-.screen { min-height: 100vh; min-height: 100dvh; animation: screen-in .28s var(--ease-out); }
-@keyframes screen-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.screen { min-height: 100vh; min-height: 100svh; }
+.screen--fwd { animation: screen-in .3s cubic-bezier(.32,.72,0,1); }
+.screen--back { --from: -22px; animation: screen-in .26s cubic-bezier(.32,.72,0,1); }
+@keyframes screen-in { from { opacity: .3; transform: translate3d(var(--from, 26px), 0, 0); } to { opacity: 1; transform: none; } }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .no-scrollbar { scrollbar-width: none; }

@@ -71,10 +71,11 @@ export const authApi = {
   },
 };
 
+// No pretend network delay here: guests on the live demo would sit through it (26 Dec 2026).
 export const menuApi = {
-  async getRestaurant(rid) { await wait(250); assertRestaurant(rid); return clone(restaurant); },
-  async getCategories(rid) { await wait(200); assertRestaurant(rid); return clone(categories); },
-  async getItems(rid) { await wait(300); assertRestaurant(rid); return clone(items); },
+  async getRestaurant(rid) { assertRestaurant(rid); return clone(restaurant); },
+  async getCategories(rid) { assertRestaurant(rid); return clone(categories); },
+  async getItems(rid) { assertRestaurant(rid); return clone(items); },
 };
 
 /** Development only: keeps submitted feedback on this phone (localStorage "tt.mock.feedback"). On the local servers it is

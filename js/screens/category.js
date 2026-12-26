@@ -3,6 +3,7 @@ import { icons, vegMark } from "../lib/icons.js";
 import { productCard, poweredBy, circleBtn, emptyState } from "../ui/components.js";
 import { openSheet } from "../ui/overlays.js";
 import { navigate } from "../router.js";
+import { readyPhotos } from "../lib/photos.js";
 import { renderNotFound } from "./entry.js";
 
 // Hero banner. `.chero__m` is the media layer that drifts at half scroll speed (parallax);
@@ -164,15 +165,25 @@ export function render({ params, menu, state, isBack }) {
       : filter
         ? String(emptyState(`No ${{ veg: "veg", nonveg: "non-veg", egg: "egg" }[filter]} ${label} yet`, "Clear the filter to see everything in this section.", html`<button class="btn btn--ghost btn--sm" data-clear>Clear filter</button>`))
         : String(emptyState(`No ${label} on the menu yet`, "Dishes will appear here as soon as the cafe adds them."));
+    readyPhotos(grid);
     grid.querySelector("[data-clear]")?.addEventListener("click", () => { filter = null; paint(); remember(); });
+  };
+  // Switching tab or filter part-way down starts the new list from its first dish, with the tabs still docked on top.
+  const toListTop = () => {
+    const docked = (node.querySelector(".cat__rail")?.offsetHeight || 0) + node.querySelector("[data-cbar]").offsetHeight;
+    const y = Math.round(grid.getBoundingClientRect().top + scrollY - docked);
+    grid.style.minHeight = scrollY > y ? `${innerHeight - docked}px` : ""; // a short list must not pull the banner back down
+    if (scrollY > y) scrollTo(0, y);
   };
   node.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
     sub = b.dataset.sub || null;
-    paint(); remember();
+    paint(); remember(); toListTop();
+    const rail = b.parentElement;
+    rail.scrollTo({ left: b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }));
   node.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
     filter = filter === b.dataset.filter ? null : b.dataset.filter;
-    paint(); remember();
+    paint(); remember(); toListTop();
   }));
   paint(); remember();
   if (sub) requestAnimationFrame(() => { // bring the reopened tab into view in the tab strip
@@ -187,6 +198,7 @@ export function render({ params, menu, state, isBack }) {
     openSheet({
       label: "Jump to a section",
       variant: "sheet--menu",
+      onPage: true,
       closeLabel: "Close menu",
       content: String(html`<ul class="jump">${menu.categories.filter((c) => !c.backSoon).map((c) => {
           const n = menu.items.filter((i) => i.categoryId === c.id && (!state.vegMode || i.veg)).length;
@@ -215,6 +227,6 @@ export function render({ params, menu, state, isBack }) {
     el: node,
     afterMount() { if (!cat.noHero) stopCollapse = collapseHero(node); },
     destroy() { stopCollapse?.(); },
-    onVegChange(on) { filter = on ? "veg" : null; paint(); },
+    onVegChange(on) { filter = on ? "veg" : null; paint(); toListTop(); },
   };
 }

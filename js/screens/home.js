@@ -4,6 +4,7 @@ import { getState } from "../store.js";
 import { config } from "../config.js";
 import { sectionHead, rail, poweredBy } from "../ui/components.js";
 import { dragScroll } from "../ui/drag-scroll.js";
+import { strawberryStrip, toggleStrip } from "../ui/strawberry-strip.js";
 
 export function vegToggle(on) {
   return html`<button class="vegtog ${on ? "is-on" : ""}" data-action="veg-toggle" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="Veg only">
@@ -16,7 +17,7 @@ export function searchBar({ hint, vegOn, asLink = true, value = "", back = false
     ${back ? html`<button class="sbar__back" type="button" data-action="back" aria-label="Back">${icons.back(20)}</button>` : ""}
     ${asLink
       ? html`<a class="sbar__field" href="#/search" aria-label="Search the menu">${icons.search(20)}<span class="sbar__ph">“<span data-hint>${hint}</span>”</span></a>`
-      : html`<label class="sbar__field">${back ? "" : icons.search(20)}<span class="sr-only">Search the menu</span><input class="sbar__in" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="“${hint}”" value="${value}" autofocus /></label>`}
+      : html`<label class="sbar__field">${back ? "" : icons.search(20)}<span class="sr-only">Search the menu</span><input class="sbar__in" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="“${hint}”" value="${value}" /></label>`}
     ${vegToggle(vegOn)}
   </div>`;
 }
@@ -73,6 +74,7 @@ export function render({ menu, state }) {
       const p = restaurant.promos.find((x) => x.id === sec.promoId);
       return p ? html`<section class="promo" aria-label="Offer"><img src="${p.image}" alt="${p.alt}" loading="lazy" decoding="async" width="2000" height="667" /></section>` : "";
     }
+    if (sec.type === "strip") return strawberryStrip(sec, { veg, open: openSections.has(sec.id) });
     const list = sec.items ? sec.items.map((id) => visible.find((i) => i.id === id)).filter(Boolean)
       : sec.tag ? visible.filter((i) => i.tags?.includes(sec.tag))
       : sec.badge ? visible.filter((i) => i.badge === sec.badge)
@@ -183,6 +185,12 @@ export function render({ menu, state }) {
   // "View all" / "View less": the section switches to a grid of all its dishes right here on Home, and back.
   // Instant on purpose, no animation (25 Dec 2026). The cards are kept, so photos and the header icon never reload.
   node.addEventListener("click", (e) => {
+    const strip = e.target.closest("[data-strip]");
+    if (strip) {
+      const s = restaurant.sections.find((x) => x.id === strip.dataset.strip);
+      openSections[toggleStrip(strip, s.title) ? "add" : "delete"](s.id);
+      return;
+    }
     const btn = e.target.closest("[data-va]");
     if (!btn) return;
     const id = btn.dataset.va;

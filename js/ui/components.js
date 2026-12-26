@@ -106,6 +106,16 @@ export function poweredBy(image) {
   </footer>`;
 }
 
+/** Home's version: a big "tabletalk" wordmark. */
+export function poweredByWord() {
+  return html`<footer class="powered powered--word">
+    <svg class="powered__spark" viewBox="0 0 255 255" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M0 0L50 36.7C72 53 99.5 58.7 127.5 58.7C155.5 58.7 183 53 205 36.7L255 0L218.3 50C202 72 196.3 99.5 196.3 127.5C196.3 155.5 202 183 218.3 205L255 255L205 218.3C183 202 155.5 196.3 127.5 196.3C99.5 196.3 72 202 50 218.3L0 255L36.7 205C53 183 58.7 155.5 58.7 127.5C58.7 99.5 53 72 36.7 50Z"/></svg>
+    <span class="powered__by" aria-hidden="true">Powered by</span>
+    <span class="powered__word" aria-hidden="true"></span>
+    <span class="sr-only">Powered by TableTalk</span>
+  </footer>`;
+}
+
 export function circleBtn(action, icon, label, extra = "") {
   return html`<button class="cbtn ${extra}" data-action="${action}" aria-label="${label}">${icon}</button>`;
 }

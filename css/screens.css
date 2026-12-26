@@ -469,7 +469,12 @@ body.has-dock .menubtn-wrap { bottom: calc(var(--cartbar-h) + 26px + var(--safe-
 }
 .sheet--menu .sheet__x svg { width: 14px; height: 14px; stroke-width: 2.6; }
 .sheet--menu .sheet__x:active { transform: translateX(-50%) scale(.94); }
-.sheet--menu.is-leaving .sheet__panel { animation: menu-pop .16s ease-in reverse forwards; }
+/* Closing (26 Dec 2026): the Menu button is back at once in place of the ✕, and can be tapped while the card fades. */
+.sheet--menu.is-leaving { pointer-events: none; }
+.sheet--menu.is-leaving .sheet__x { visibility: hidden; }
+.sheet--menu.is-leaving .sheet__scrim { animation-duration: .15s; }
+.sheet--menu.is-leaving .sheet__panel { animation: menu-out .15s ease-in forwards; }
+@keyframes menu-out { to { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.96); } }
 @keyframes menu-pop { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.96); } to { opacity: 1; transform: translateX(-50%); } }
 .jump { display: flex; flex-direction: column; }
 .jump__row {
@@ -1097,3 +1102,16 @@ body.has-dock .menubtn-wrap { bottom: calc(var(--cartbar-h) + 26px + var(--safe-
 .hero__fb img { width: 27px; height: 27px; }
 /* Three-dot button a little smaller: 36px to 32px (26 Dec 2026) */
 .hero__more { width: 32px; height: 32px; }
+/* Home's bottom banner: a big "tabletalk" in the brand yellow (26 Dec 2026) */
+.powered--word {
+  display: flex; flex-direction: column; align-items: center; margin-top: 80px; padding: 18px 10px 14px; line-height: 1; color: #4a2c00;
+  background: linear-gradient(0deg, rgba(255,214,61,.2) 0%, rgba(255,226,110,.09) 34%, rgba(255,232,138,0) 66%); /* soft yellow glow from the bottom */
+}
+.home .powered--word::before { content: none; }
+.powered__by { margin-top: 7px; font: 500 11px/1 var(--font-ui); letter-spacing: .02em; }
+.powered__word {
+  width: 66%; aspect-ratio: 740 / 136; margin-top: 10px;
+  background: linear-gradient(180deg, #ffb700 0%, #ffc60d 45%, #ffe88a 100%);
+  -webkit-mask: url("../assets/img/brand/tabletalk-word.png") center / 100% 100% no-repeat; mask: url("../assets/img/brand/tabletalk-word.png") center / 100% 100% no-repeat;
+}
+.powered__spark { width: 16px; height: 16px; color: #ffb700; } /* same yellow as the lettering */

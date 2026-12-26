@@ -96,6 +96,8 @@ export const restaurant = {
     { id: "chefs-special", title: "Chef’s Special", subtitle: "Hand-picked by our kitchen", badge: "Chef's Special", style: "flourish", icon: "assets/img/sec/chefs-special.png", bg: "cream-deep", animated: true, compactCards: true, viewAll: true },
   ],
   footerBanner: "assets/img/banner/footer-sandwiches.jpg",
+  // Home's bottom banner (26 Dec 2026): true = a giant yellow "tabletalk"; false = the sandwich photo above.
+  footerWord: true,
 };
 
 export const categories = [

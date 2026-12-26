@@ -90,9 +90,10 @@ function handleDrags(node, panel, close, { canDrag }) {
 /**
  * Bottom sheet. `content` is HTML; `onMount(panel, close)` wires behaviour.
  * `onPage` is for small floating cards: see layOnPage. Sheets that sit on the bottom edge don't use it.
+ * `onLeave` runs the moment it starts to close (`leaveMs` is how long the closing takes), `onClose` once it is gone.
  * Returns { close }. Escape, backdrop tap and swipe-down all dismiss.
  */
-export function openSheet({ content, label = "Dialog", variant = "", onMount, onClose, closeLabel = "Close", onPage = false }) {
+export function openSheet({ content, label = "Dialog", variant = "", onMount, onLeave, onClose, leaveMs = 240, closeLabel = "Close", onPage = false }) {
   const node = el(`<div class="sheet ${variant}" role="dialog" aria-modal="true" aria-label="${esc(label)}">
     <div class="sheet__scrim" data-sheet-close></div>
     <div class="sheet__panel" tabindex="-1">
@@ -108,17 +109,20 @@ export function openSheet({ content, label = "Dialog", variant = "", onMount, on
   let release = () => {};
   const done = () => {
     if (finished) return;
+    if (!closed) onLeave?.(); // finished at once, without close()
     finished = true; closed = true;
+    const onTop = stack[stack.length - 1] === api; // not if another sheet opened while this one was leaving
     document.removeEventListener("keydown", onKey);
-    node.remove(); release(); stack.splice(stack.indexOf(api), 1); onClose?.(); opener?.focus?.({ preventScroll: true });
+    node.remove(); release(); stack.splice(stack.indexOf(api), 1); onClose?.(); if (onTop) opener?.focus?.({ preventScroll: true });
   };
 
   function close() {
     if (closed) return;
     closed = true;
+    onLeave?.();
     node.classList.add("is-leaving");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    reduce ? done() : setTimeout(done, 240);
+    reduce ? done() : setTimeout(done, leaveMs);
   }
   function onKey(e) {
     if (e.target === panel && [" ", "PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp"].includes(e.key) && !scrollerAt(panel.querySelector(".sheet__body"), node)) e.preventDefault(); // don't scroll the page behind

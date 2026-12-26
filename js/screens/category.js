@@ -206,7 +206,8 @@ export function render({ params, menu, state, isBack }) {
             <span>${c.name}</span><b>${n}</b>
           </button></li>`;
         })}</ul>`),
-      onClose() { menuBtn.classList.remove("is-open"); },
+      leaveMs: 150,
+      onLeave() { menuBtn.classList.remove("is-open"); }, // the Menu button is back the moment ✕ is tapped
       onMount(panel, close) {
         menuBtn.classList.add("is-open");
         const sheet = panel.closest(".sheet");

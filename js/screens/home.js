@@ -2,7 +2,7 @@ import { html, el } from "../lib/dom.js";
 import { icons } from "../lib/icons.js";
 import { getState } from "../store.js";
 import { config } from "../config.js";
-import { sectionHead, rail, poweredBy } from "../ui/components.js";
+import { sectionHead, rail, poweredBy, poweredByWord } from "../ui/components.js";
 import { dragScroll } from "../ui/drag-scroll.js";
 import { strawberryStrip, toggleStrip } from "../ui/strawberry-strip.js";
 
@@ -130,7 +130,7 @@ export function render({ menu, state }) {
 
     ${visible.length ? sections : html`<div class="state"><p class="state__t">No veg dishes here yet</p><p class="state__s">Turn off Veg mode to see the full menu.</p></div>`}
 
-    ${poweredBy(restaurant.footerBanner)}
+    ${restaurant.footerWord ? poweredByWord() : poweredBy(restaurant.footerBanner)}
   </main>`);
 
   /* hero crossfade + rotating search hint.
